@@ -30,4 +30,4 @@ $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot'; $e
 Note: an old Java 8 JRE earlier in the machine PATH can shadow JDK 21 in some shells; set JAVA_HOME as above.
 
 ## Layout
-See `docs/ARCHITECTURE.md`. Package root `com.surviveai`. Project skills in `.claude/skills/`.
+See `docs/ARCHITECTURE.md`. Package root `com.surviveai`. `visual/` is also JavaFX-free (pure pixel painting). Per-person character specs: git-ignored `src/main/resources/sprites/characters/<id>.character`. Project skills in `.claude/skills/`.

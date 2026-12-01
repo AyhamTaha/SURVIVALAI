@@ -1,40 +1,29 @@
-# Architecture
+# Architecture (final, after Milestone 10)
 
-Package root: `com.surviveai`. Dependency direction: `ui/render/playback` → `rules/search/metrics` → `model/map/heuristic`. Nothing in the lower layers imports JavaFX.
+Package root `com.surviveai`. Dependency direction: `ui` → `render`/`playback` → `rules`/`search`/`metrics`/`level`/`visual` → `model`/`map`/`heuristic`.
+**Rule (checked in M10 by searching every `import javafx`):** only `ui/` and `render/` import JavaFX. `search`, `model`, `map`, `rules`, `heuristic`, `metrics`, `level`, `playback`, `visual`, `character` and `pixel` are pure Java and unit-tested without a window.
 
 | Package | Responsibility |
 |---|---|
-| `model` | `Position`, `Direction`, `TileType`, `GameMap`, `GameState`, `Player` (immutable where possible) |
-| `map` | `MapLoader` (text maps: `#` wall, `.` floor, `S` start, `E` exit, `F` food), `MapValidator`, built-in levels |
-| `search` | `SearchProblem<S>`, `SearchAlgorithm`, `SearchResult`, `SearchStep`, `BfsSearch`, `DfsSearch`, `GreedySearch`, `AStarSearch` |
+| `model` | `Position`, `Direction`, `TileType`, `GameMap` |
+| `map` | `MapLoader` (text maps: `#` wall, `.` floor, `S` start, `E` exit, `F` food) |
+| `search` | `SearchProblem<S>`, `SearchAlgorithm`, `SearchResult`, `SearchStep`, `GridSearchProblem`, `BreadthFirstSearch`, `DepthFirstSearch`, `GreedyBestFirstSearch`, `AStarSearch`, `SearchAlgorithms.all()` |
 | `heuristic` | `Heuristic`, `ManhattanHeuristic` |
-| `rules` | `GameEngine`, movement/energy rules — deterministic |
-| `metrics` | `SearchMetrics`, `BenchmarkRunner`, `ComparisonReport` |
-| `playback` | `SearchPlayback`: run/pause/step/reset over recorded `SearchStep`s |
-| `render` | Canvas `GridRenderer`, sprites, color theme |
-| `ui` | `Launcher`, `App`, views, controllers |
+| `rules` | `GameEngine` (single source of truth for energy, food, moves, win/lose), `GameRules`, `GameStatus`, `MoveResult`, `PathPreview` |
+| `playback` | `SearchPlayback` + `PlaybackSnapshot`: step / run / pause / reset over recorded `SearchStep`s |
+| `metrics` | `BenchmarkRunner`, `ComparisonReport`, `AlgorithmStats`, `BenchmarkCli` |
+| `level` | `Level`/`Levels` (text maps + rules), `PlayableLevel`/`PlayableLevels` (adds the terrain look; level 4 = generated island) |
+| `visual` | Pure-Java pixel painting: `PixelCanvas`, `Noise`, `GroundPainter`, `Decor`, `ObjectSprites`, `IslandGenerator`, `TerrainMap`, `CharacterPainter`, `Camera`, `MoveAnimator`, `Footprint`, `Mood` |
+| `character` | `CharacterSpec`/`CharacterSpecs` (generic hair/beard/outfit styles; per-person files are local), legacy `CharacterStyle`/`Characters` |
+| `render` | JavaFX drawing only: `IslandRenderer` (ground image, water animation, y-sorted sprites, ambient effects, lighting), `MiniMap`, `SpriteImages`; legacy `GridRenderer`, `Art`, `ColorTheme` |
+| `ui` | `Launcher`, `App` (navigator: menu → survivor select → game), `Session`, `MainMenuView`, `CharacterSelectView`, `GameView`, `AiDrawer` + `AiPanel`, `ResultsWindow` |
 
-## Pixel art and characters (Milestone 9)
-`pixel/PixelSheet` (pure Java parser/renderer of text sprites), `character/` (`CharacterStyle`, `Characters`: palette-only differences on one shared hero shape), `render/Art` (JavaFX images from sheets). `GridRenderer.draw(..., Art, heroImage)` is the only place that draws sprites; passing null art keeps the flat prototype look. Facing and walk frame are view state kept in `ui/App` (the engine knows nothing about them). Game logic, search and rules are unchanged by the art; sprites and palettes are data files. Details: `docs/ASSET_SPEC.md`.
+## Key design decisions
+- **Logic never knows about looks.** The logic grid (`GameMap`) is the truth; `TerrainMap` (ground, biome, decorations) is derived/generated from it. Obstacles and water are `WALL`; berry bushes are `FOOD`. Changing art cannot change a search result.
+- **Search ↔ game.** `GridSearchProblem` adapts a `GameMap` (neighbors Up, Right, Down, Left; unit cost). An algorithm returns a `SearchResult` (found, path, expansion order, counts, time, optional recorded steps). The same problem object is given to all four algorithms.
+- **Visualization by replay.** The search runs to completion, then `SearchPlayback` replays one expansion per step; the panel draws explored / frontier / path as overlays. Benchmarks run with recording off.
+- **Energy and food.** Planning is on position only; `GameEngine` applies energy and food while the hero walks the path, and `preview(path)` predicts the outcome. Resource-aware planning was declined by the owner (see `docs/AI_ALGORITHMS.md` for the state-space explanation).
+- **Personal data stays local.** Photos live in `assets/team-originals/`; per-person `.character` files in `src/main/resources/sprites/characters/`; both git-ignored. Code holds only generic styles and a built-in "Explorer" so the game runs without them.
 
-## Levels and metrics (Milestone 8)
-`level/Level`, `Levels` (map resource + `GameRules`), `metrics/BenchmarkRunner` → `ComparisonReport` of `AlgorithmStats`, `metrics/BenchmarkCli`, `search/SearchAlgorithms`. All pure Java. `ui/ResultsWindow` only displays a report; `ui/App` owns the level selector and creates the report. Benchmarks run with recording off so timing is not distorted.
-
-## Rules layer (Milestone 7)
-`rules/GameRules` (numbers), `GameEngine` (state: player, moves, energy, eaten food, status; `tryMove`, `reset`, `copy`, `preview(path)`), `GameStatus` (PLAYING, WON, LOST), `PathPreview`. Pure Java and deterministic. The engine is the single source of truth for energy and food; the renderer receives `consumedFood()` as a read-only set and the UI never computes rules.
-
-## Rendering independence (owner requirement)
-The final visuals (sprites, animations, environments, modern HUD) will replace the prototype `GridRenderer`. To keep that cheap: `GameEngine`, `GameMap`, `SearchResult`/`SearchStep` and `SearchPlayback` expose plain data only (positions, tile types, events); renderers read them and never write back. Sprites, tile themes and animations will be data-driven resources. Planned: a small `GameRenderer` interface in `render/` so the prototype and the final renderer are interchangeable (introduced when the design is approved, not before).
-
-## Search ↔ game communication
-The game builds a `SearchProblem<Position>` from a `GameMap` (start, goal test, neighbors in order U,R,D,L, unit step cost). An algorithm returns a `SearchResult`: found flag, path, expansion order, nodes expanded, path length, elapsed time, and a recorded list of `SearchStep` events when recording is enabled.
-
-## Visualization
-Replay model: the search runs to completion (off the UI thread if needed), then `SearchPlayback` replays steps with a timer; explored / frontier / final path are drawn as overlays. Benchmark timing is measured with recording disabled.
-
-## Energy/food
-MVP: search plans on position only; `GameEngine` applies energy drain and food pickup while the character follows the path. Resource-aware planning would extend the state to (position, energy, collected food) — requires owner approval.
-
-Playback (Milestone 6): `playback/SearchPlayback` is pure Java (replay over recorded `SearchStep`s, one expansion per step, `PlaybackSnapshot` read-only view); `ui/AiPanel` drives it with an `AnimationTimer`; `render/GridRenderer` draws the snapshot as an overlay. A future sprite renderer only needs to consume `PlaybackSnapshot`.
-
-Status (after Milestone 6, adds `playback`, `ui/AiPanel`, `Direction.between`; the rest as after Milestone 5): implemented `model` (Position, Direction, TileType, GameMap), `map` (MapLoader, MapFormatException), `rules` (GameEngine, MoveResult, GameStatus), `heuristic` (Heuristic, ManhattanHeuristic), `search` (SearchProblem, SearchAlgorithm, SearchResult, SearchStep, GridSearchProblem, BreadthFirstSearch, DepthFirstSearch, GreedyBestFirstSearch, AStarSearch), `render` (ColorTheme, GridRenderer), `ui` (App, Launcher). `metrics`, `playback` are not started. The search layer is not connected to the UI yet.
+## Legacy code kept on purpose
+`pixel/PixelSheet`, `render/GridRenderer`, `Art`, `ColorTheme`, `character/CharacterStyle`, `Characters` and the `.pix` sheets are the Milestone-9 prototype. The current game does not use `GridRenderer`; they remain (with their tests) because removing them would drop tested, working code for no functional gain. Safe to delete later.

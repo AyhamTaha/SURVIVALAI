@@ -115,3 +115,13 @@ Done and verified:
 - Checked in the real running game by screenshots: menu, survivor select, island camp, AI run (A*), walk-path to the boat, results card, collapsed drawer, light moods.
 
 Limitations: side-view faces are small (~32x55 px sprite) so likeness is limited; the results card covers the hero at the boat; legacy `pixel/`, `Art`, `GridRenderer`, `Characters` remain as unused fallback; no bundled pixel font; sprites/photos are local only and the push to GitHub still needs the owner's credentials.
+
+## Milestone 10 — regression, review, final docs (2026-12-01)
+Done and verified:
+- Clean build + full suite: `.\mvnw.cmd -B clean test` → BUILD SUCCESS, 174 tests, 0 failures/errors (summed from surefire reports). `BenchmarkCli` re-run: path lengths and cell counts equal the table in `docs/AI_ALGORITHMS.md` (BFS/A* 94/86, 149/105, 325/235); times differ run to run, as documented.
+- Architecture audit: searched every `import javafx` — only `ui/` and `render/` use it. `search`, `model`, `map`, `rules`, `heuristic`, `metrics`, `level`, `playback`, `visual`, `character`, `pixel` are JavaFX-free. No TODO/FIXME; the only `System.out` is in the CLI benchmark.
+- Review finding: `render/GridRenderer`, `Art`, `ColorTheme`, `pixel/`, `CharacterStyle`/`Characters` are unused by the current game (prototype fallback). Kept, with tests, and documented as removable in `docs/ARCHITECTURE.md`.
+- Docs: `ARCHITECTURE.md` rewritten to match the code; `TESTING_STRATEGY.md` count/scope; `IMPROVEMENT_BACKLOG.md` statuses corrected; README and CLAUDE.md updated; new `DEMO_GUIDE.md` and `PROFESSOR_QA.md`.
+- Privacy check: no photos, `.character` files, concepts or screenshots tracked in git.
+
+Not done / limitations: no automated UI tests (manual screenshots only); push to GitHub needs the owner's credentials; the Compare window, DFS/Greedy visualisation and Ayham's likeness against the photo were not re-reviewed after the v3 UI; unused prototype classes remain.
