@@ -59,7 +59,7 @@ BFS: path 40 moves, 94 nodes expanded. DFS: path 40 moves, 46 nodes expanded. Le
 | Position + energy | cells x (maxEnergy+1) | 110 x 41 = 4,510 |
 | Position + energy + which food eaten | cells x (maxEnergy+1) x 2^F | 110 x 41 x 2^4 = 72,160 |
 The last factor is exponential in the number of food items F (20 food items would multiply by about a million), so it is fine for level 1 but must be bounded for big maps. Optimal planning would be BFS/A* over this larger state space (Manhattan distance stays admissible, so A* stays optimal); the search code is already generic over the state type (`SearchProblem<S>`), so only a new state class and problem adapter would be needed, not new algorithms. Alternatives: (a) plan on position only and just warn (current), (b) plan on (position, energy) treating food as renewable (simpler, but not faithful to the rules), (c) full state with food mask (faithful, exponential in F).
-Decision pending: see IMPROVEMENT_BACKLOG #8.
+Owner decision (2026-12-01): keep position-only planning; resource-aware planning is not built (IMPROVEMENT_BACKLOG #8). The limitation is intentional and is explained to the professor with the numbers above.
 
 ## Implemented in Milestone 5: Heuristic, Greedy Best-First, A*
 Code: `heuristic/Heuristic<S>`, `heuristic/ManhattanHeuristic`; `SearchProblem.heuristic(state)` (default 0 = uninformed; `GridSearchProblem` returns Manhattan distance to its goal, replaceable via constructor); `GreedyBestFirstSearch`, `AStarSearch`, package-private `QueueEntry` (priority, then insertion sequence → deterministic ties).

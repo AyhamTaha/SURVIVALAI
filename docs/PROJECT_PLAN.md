@@ -13,7 +13,7 @@
 | M4 | BFS + DFS + tests | Done |
 | M5 | Greedy + A* + heuristic tests | Done |
 | M6 | Search visualization and playback controls (incl. optional in-game AI panel, see DESIGN_PROPOSAL §6–7) | Done |
-| M7 | Food, energy, win/lose rules | Done (resource-aware planning not built; awaiting owner decision) |
+| M7 | Food, energy, win/lose rules | Done (resource-aware planning declined by owner) |
 | M8 | Comparison and metrics screen | Pending |
 | M9 | UI polish, assets, character selection | Pending |
 | M10 | Regression, code review, final docs, demo guide | Pending |

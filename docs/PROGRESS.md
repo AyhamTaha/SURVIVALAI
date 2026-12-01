@@ -69,7 +69,7 @@ Done and verified:
 - UI: energy bar in the top bar (green / amber / red) with number and food-eaten counter; eaten food disappears from the map; win and lose messages; AI panel "Energy check" row (survives / runs out after k moves) for the found path.
 - Tests: 120 total, all pass (`.\mvnw.cmd test`, BUILD SUCCESS). New: 13 in `EnergyRulesTest` (rules validation, cost, blocked moves free, food once and cap, lose, win at 0, food saves, reset, copy, preview, and level 1 boundaries: start 30 wins with 0 left after 40 moves, start 29 loses at move 39).
 - Manual check in the running game (mouse + keyboard + screenshots): A* run showed "Energy check: survives, 0 left at exit"; Walk path reached the exit in 40 moves with 0 energy and 1 food eaten (HUD 0 / 40, win message); after R and 30 wasted moves the HUD showed 0 / 40 and "Out of energy after 30 moves".
-- State-space implications of resource-aware planning explained in `docs/AI_ALGORITHMS.md` (110 / 4,510 / 72,160 states on level 1). **Not implemented** — awaiting owner decision (backlog #8).
+- State-space implications of resource-aware planning explained in `docs/AI_ALGORITHMS.md` (110 / 4,510 / 72,160 states on level 1). **Not implemented** — owner declined on 2026-12-01 (backlog #8).
 
 Limitations: search still ignores energy (plans minimum moves); only level 1; food values not yet configurable from the UI; the "wasted moves" loss was tested by keyboard, not for every edge case in the UI (edge cases are unit-tested).
 
