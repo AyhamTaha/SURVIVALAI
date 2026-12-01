@@ -4,6 +4,7 @@ import com.surviveai.model.Position;
 import com.surviveai.playback.PlaybackSnapshot;
 import com.surviveai.playback.SearchPlayback;
 import com.surviveai.rules.GameEngine;
+import com.surviveai.rules.PathPreview;
 import com.surviveai.search.AStarSearch;
 import com.surviveai.search.BreadthFirstSearch;
 import com.surviveai.search.DepthFirstSearch;
@@ -61,6 +62,7 @@ public final class AiPanel extends VBox {
     private final Label frontierValue = new Label("-");
     private final Label pathValue = new Label("-");
     private final Label timeValue = new Label("-");
+    private final Label energyValue = new Label("-");
     private final Label status = new Label("Press Run or Step to watch the search.");
 
     private SearchResult<Position> result;
@@ -163,6 +165,7 @@ public final class AiPanel extends VBox {
         addMetric(metrics, 1, "Frontier size", frontierValue);
         addMetric(metrics, 2, "Path length", pathValue);
         addMetric(metrics, 3, "Search time", timeValue);
+        addMetric(metrics, 4, "Energy check", energyValue);
         status.getStyleClass().add("ai-status");
         status.setWrapText(true);
 
@@ -237,6 +240,7 @@ public final class AiPanel extends VBox {
             frontierValue.setText("-");
             pathValue.setText("-");
             timeValue.setText("-");
+            energyValue.setText("-");
             status.setText("Plans from the player's cell to the exit. Press Run or Step.");
         } else {
             PlaybackSnapshot<Position> s = playback.snapshot();
@@ -246,8 +250,10 @@ public final class AiPanel extends VBox {
             if (playback.isFinished()) {
                 pathValue.setText(result.found() ? result.pathLength() + " moves" : "no path");
                 status.setText(result.found() ? "Goal found." : "Search finished: the exit cannot be reached.");
+                energyValue.setText(result.found() ? energyCheck() : "-");
             } else {
                 pathValue.setText("-");
+                energyValue.setText("-");
                 status.setText(s.current() == null ? "Start cell queued. Press Step."
                         : "Expanded (" + s.current().x() + ", " + s.current().y() + ")");
             }
@@ -255,6 +261,22 @@ public final class AiPanel extends VBox {
         boolean finishedFound = playback != null && playback.isFinished() && result.found();
         walkButton.setDisable(!finishedFound);
         onChange.run();
+    }
+
+    /**
+     * Predicts, on a copy of the game, whether following the found path survives the energy rules.
+     * The search itself ignores energy (it finds a path, not a survivable plan).
+     */
+    private String energyCheck() {
+        if (!result.path().get(0).equals(engine.player())) {
+            return "-";
+        }
+        PathPreview p = engine.preview(result.path());
+        return switch (p.status()) {
+            case WON -> "survives, " + p.energyLeft() + " left at exit";
+            case LOST -> "runs out after " + p.movesMade() + " moves";
+            case PLAYING -> "-";
+        };
     }
 
     private static String formatNanos(long nanos) {

@@ -1,6 +1,6 @@
 package com.surviveai.rules;
 
-/** Lifecycle of a run. LOST is added in Milestone 7 together with energy. */
+/** Lifecycle of a run: PLAYING until the exit is reached (WON) or energy runs out away from the exit (LOST). */
 public enum GameStatus {
-    PLAYING, WON
+    PLAYING, WON, LOST
 }

@@ -47,6 +47,20 @@ Both: time O(V+E), space O(V) on a grid (V cells, E ≤ 4V). BFS frontier can ho
 ### Real numbers observed on level 1 (one run each, 20x13 map, Manhattan start→exit = 26)
 BFS: path 40 moves, 94 nodes expanded. DFS: path 40 moves, 46 nodes expanded. Level 1 is nearly a perfect maze (essentially one route), so it does **not** show DFS being non-optimal; DFS only expands fewer nodes here by luck of neighbor order. Open/loopy maps are needed for a meaningful comparison (see IMPROVEMENT_BACKLOG #9). Timing benchmarks are not reported yet (Milestone 8).
 
+## Energy and food vs. the search (state-space explanation — Milestone 7)
+**What is implemented:** the four algorithms plan on the *position only*. State = (x, y); there are 110 walkable cells on level 1. The planner minimises number of moves and knows nothing about energy or food. The game rules (`GameEngine`) then apply energy drain and food pickup while the character follows the path, and `GameEngine.preview(path)` predicts the outcome ("survives, E left at exit" / "runs out after k moves"). This is *ordinary shortest-path search*, not resource-aware planning.
+
+**Why it can fail:** a shortest path is not necessarily survivable. On level 1 the shortest path is 40 moves and passes one food (move 24); with the default rules (start 30, +10 per food, 1 per move) it survives with exactly 0 energy; start 29 loses at move 39 (tests: `EnergyRulesTest`).
+
+**What resource-aware planning would change (NOT implemented — needs owner approval):** energy and eaten food become part of the state, because the same cell can be a good or a bad place to be depending on them and because food can be eaten only once.
+| Planner state | Formula | Level 1 count |
+|---|---|---|
+| Position only (implemented) | cells | 110 |
+| Position + energy | cells x (maxEnergy+1) | 110 x 41 = 4,510 |
+| Position + energy + which food eaten | cells x (maxEnergy+1) x 2^F | 110 x 41 x 2^4 = 72,160 |
+The last factor is exponential in the number of food items F (20 food items would multiply by about a million), so it is fine for level 1 but must be bounded for big maps. Optimal planning would be BFS/A* over this larger state space (Manhattan distance stays admissible, so A* stays optimal); the search code is already generic over the state type (`SearchProblem<S>`), so only a new state class and problem adapter would be needed, not new algorithms. Alternatives: (a) plan on position only and just warn (current), (b) plan on (position, energy) treating food as renewable (simpler, but not faithful to the rules), (c) full state with food mask (faithful, exponential in F).
+Decision pending: see IMPROVEMENT_BACKLOG #8.
+
 ## Implemented in Milestone 5: Heuristic, Greedy Best-First, A*
 Code: `heuristic/Heuristic<S>`, `heuristic/ManhattanHeuristic`; `SearchProblem.heuristic(state)` (default 0 = uninformed; `GridSearchProblem` returns Manhattan distance to its goal, replaceable via constructor); `GreedyBestFirstSearch`, `AStarSearch`, package-private `QueueEntry` (priority, then insertion sequence → deterministic ties).
 

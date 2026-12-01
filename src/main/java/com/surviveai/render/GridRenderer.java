@@ -5,6 +5,7 @@ import com.surviveai.model.Position;
 import com.surviveai.model.TileType;
 import com.surviveai.playback.PlaybackSnapshot;
 import java.util.List;
+import java.util.Set;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
@@ -34,12 +35,23 @@ public final class GridRenderer {
      */
     public static void draw(GraphicsContext g, GameMap map, double tile, Position player,
                             PlaybackSnapshot<Position> overlay) {
+        draw(g, map, tile, player, overlay, Set.of());
+    }
+
+    /** As above; food on {@code consumedFood} cells has been eaten and is drawn as plain floor. */
+    public static void draw(GraphicsContext g, GameMap map, double tile, Position player,
+                            PlaybackSnapshot<Position> overlay, Set<Position> consumedFood) {
         g.setFill(ColorTheme.BACKGROUND);
         g.fillRect(0, 0, map.width() * tile, map.height() * tile);
 
         for (int y = 0; y < map.height(); y++) {
             for (int x = 0; x < map.width(); x++) {
-                drawTile(g, map.tileAt(new Position(x, y)), x * tile, y * tile, tile);
+                Position cell = new Position(x, y);
+                TileType type = map.tileAt(cell);
+                if (type == TileType.FOOD && consumedFood.contains(cell)) {
+                    type = TileType.FLOOR;
+                }
+                drawTile(g, type, x * tile, y * tile, tile);
             }
         }
         drawStartRing(g, map.start(), tile);

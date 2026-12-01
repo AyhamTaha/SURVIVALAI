@@ -17,6 +17,7 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -47,6 +48,9 @@ public class App extends Application {
     private AiPanel aiPanel;
     private ToggleButton aiToggle;
     private Timeline walk;
+    private ProgressBar energyBar;
+    private Label energyText;
+    private Label foodText;
 
     @Override
     public void start(Stage stage) {
@@ -61,7 +65,15 @@ public class App extends Application {
         aiToggle.setOnAction(e -> setPanelVisible(aiToggle.isSelected()));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox top = new HBox(12, title, spacer, aiToggle);
+        Label energyLabel = new Label("Energy");
+        energyLabel.getStyleClass().add("hint");
+        energyBar = new ProgressBar(1);
+        energyBar.setPrefWidth(170);
+        energyText = new Label();
+        energyText.getStyleClass().add("hint");
+        foodText = new Label();
+        foodText.getStyleClass().add("hint");
+        HBox top = new HBox(12, title, spacer, energyLabel, energyBar, energyText, foodText, aiToggle);
         top.getStyleClass().add("top-bar");
         top.setPadding(new Insets(8, 16, 8, 16));
         top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
@@ -173,11 +185,26 @@ public class App extends Application {
             canvas.setLayoutX((w - canvas.getWidth()) / 2);
             canvas.setLayoutY((h - canvas.getHeight()) / 2);
             var overlay = aiPanel.isVisible() ? aiPanel.snapshot() : null;
-            GridRenderer.draw(canvas.getGraphicsContext2D(), map, tile, engine.player(), overlay);
+            GridRenderer.draw(canvas.getGraphicsContext2D(), map, tile, engine.player(), overlay,
+                    engine.consumedFood());
         }
+        updateHud();
+    }
+
+    private void updateHud() {
+        double fraction = engine.energy() / (double) engine.maxEnergy();
+        energyBar.setProgress(Math.max(0, fraction));
+        String color = fraction > 0.5 ? "#6bbf59" : fraction > 0.25 ? "#f2c14e" : "#e94f37";
+        energyBar.setStyle("-fx-accent: " + color + ";");
+        energyText.setText(engine.energy() + " / " + engine.maxEnergy());
+        foodText.setText("Food eaten: " + engine.foodEaten());
+
         String text = "Moves: " + engine.moves() + "    Arrows / WASD: move    R: reset    Tab: AI panel";
         if (engine.status() == GameStatus.WON) {
-            text = "You reached the exit in " + engine.moves() + " moves!    R: play again";
+            text = "You reached the exit in " + engine.moves() + " moves with " + engine.energy()
+                    + " energy left!    R: play again";
+        } else if (engine.status() == GameStatus.LOST) {
+            text = "Out of energy after " + engine.moves() + " moves. Food restores energy.    R: try again";
         }
         status.setText(text);
     }

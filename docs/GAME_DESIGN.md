@@ -6,7 +6,12 @@
 
 **Tiles:** floor, wall, start, exit, food. Hazards/enemies only after the core is stable.
 
-**Rules (deterministic):** each move costs 1 energy; food restores a fixed amount (capped at max); energy 0 → lose; reaching exit → win. Exact numbers set in Milestone 7 and documented here.
+**Rules (deterministic, implemented in Milestone 7, `rules/GameRules` + `GameEngine`):**
+- Defaults: max energy 40, start energy 30, each successful move costs 1, each food item restores 10 (capped at max). Blocked moves (wall / map edge) cost nothing.
+- Each food item can be eaten once per run; it disappears when eaten and returns on reset.
+- Order for one move: move → pay cost → eat food on the new cell → check outcome. Reaching the exit wins, even with 0 energy left; otherwise energy at 0 loses. Food eaten on the same move can therefore save the player.
+- Level 1 is tuned so the shortest path (40 moves, one food at move 24) is survivable with exactly 0 energy; wandering costs energy, so manual play rewards a good route and food detours.
+- HUD: energy bar (green / amber / red), energy number, food eaten, move counter, win / lose message.
 
 **Controls (AI mode):** algorithm selector, Run / Pause / Step / Reset, speed slider.
 

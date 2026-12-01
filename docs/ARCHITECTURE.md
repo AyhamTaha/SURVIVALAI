@@ -14,6 +14,9 @@ Package root: `com.surviveai`. Dependency direction: `ui/render/playback` → `r
 | `render` | Canvas `GridRenderer`, sprites, color theme |
 | `ui` | `Launcher`, `App`, views, controllers |
 
+## Rules layer (Milestone 7)
+`rules/GameRules` (numbers), `GameEngine` (state: player, moves, energy, eaten food, status; `tryMove`, `reset`, `copy`, `preview(path)`), `GameStatus` (PLAYING, WON, LOST), `PathPreview`. Pure Java and deterministic. The engine is the single source of truth for energy and food; the renderer receives `consumedFood()` as a read-only set and the UI never computes rules.
+
 ## Rendering independence (owner requirement)
 The final visuals (sprites, animations, environments, modern HUD) will replace the prototype `GridRenderer`. To keep that cheap: `GameEngine`, `GameMap`, `SearchResult`/`SearchStep` and `SearchPlayback` expose plain data only (positions, tile types, events); renderers read them and never write back. Sprites, tile themes and animations will be data-driven resources. Planned: a small `GameRenderer` interface in `render/` so the prototype and the final renderer are interchangeable (introduced when the design is approved, not before).
 
