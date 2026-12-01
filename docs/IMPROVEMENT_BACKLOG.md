@@ -12,4 +12,5 @@ Approval status: **Pending** = awaiting owner decision. Nothing below is impleme
 | 6 | Terrain costs + Dijkstra/UCS | Optional | Shows A* vs BFS differences | Medium; scope change | — | Pending | Not started |
 | 7 | Human-vs-AI race, hazards/enemies, sound | Optional | Fun factor | Med–High | MVP done | Pending | Not started |
 | 8 | Resource-aware planning (state = position+energy+food) | Optional | Interesting AI depth | High; state-space blow-up | Approval + explanation first | Pending | Not started |
+| 9 | Add open/loopy maps (rooms, several routes, dead ends) alongside the maze-like level 1 | Recommended (needed for a meaningful BFS/DFS/Greedy/A* comparison) | Level 1 shows DFS = BFS path length (observed in M4) | Low | Map files only | Within scope (maps are data) | Planned for M8 |
 | — | RL / Minimax / GA / networking / heavy effects | Avoid | — | — | — | — | Rejected |

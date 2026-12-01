@@ -23,4 +23,4 @@ Replay model: the search runs to completion (off the UI thread if needed), then 
 ## Energy/food
 MVP: search plans on position only; `GameEngine` applies energy drain and food pickup while the character follows the path. Resource-aware planning would extend the state to (position, energy, collected food) — requires owner approval.
 
-Status (after Milestone 3): implemented `model` (Position, Direction, TileType, GameMap), `map` (MapLoader, MapFormatException), `rules` (GameEngine, MoveResult, GameStatus), `render` (ColorTheme, GridRenderer), `ui` (App, Launcher). `search`, `heuristic`, `metrics`, `playback` are not started.
+Status (after Milestone 4): implemented `model` (Position, Direction, TileType, GameMap), `map` (MapLoader, MapFormatException), `rules` (GameEngine, MoveResult, GameStatus), `search` (SearchProblem, SearchAlgorithm, SearchResult, SearchStep, GridSearchProblem, BreadthFirstSearch, DepthFirstSearch), `render` (ColorTheme, GridRenderer), `ui` (App, Launcher). `heuristic`, `metrics`, `playback` are not started; Greedy and A* come in Milestone 5. The search layer is not connected to the UI yet.

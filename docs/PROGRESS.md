@@ -29,4 +29,12 @@ Done and verified:
 
 Limitations: the win-message screen and reset key were covered by unit tests but not by a screenshot; no food/energy yet (Milestone 7); the engine will be driven by search paths in AI mode later.
 
-Next: Milestone 4 — BFS and DFS with unit tests (pure Java).
+## Milestone 4 — BFS and DFS (2026-12-01) — complete
+Done and verified:
+- `search/`: `SearchProblem<S>`, `SearchAlgorithm`, `SearchResult` (+ `SearchStep`, package-private `SearchNode`, `StepLog`), `GridSearchProblem`, `BreadthFirstSearch` (FIFO queue + discovered set), `DepthFirstSearch` (explicit stack + closed set, neighbors pushed in reverse to keep U,R,D,L order). No JavaFX.
+- Tests: 56 total, all pass (`.\mvnw.cmd -q test`). New: 26 contract tests (13 properties x BFS and DFS: valid path, unreachable goal, blocked start, blocked goal, out-of-bounds, start == goal, boundaries, step recording on/off, determinism, explored order/no duplicates, 300x300 map without stack overflow, level 1), 6 BFS tests, 3 DFS tests. Hand-traced expansion orders for BFS and DFS match the code exactly.
+- Real run on level 1: BFS path 40 / 94 expanded; DFS path 40 / 46 expanded (level 1 is almost a perfect maze, so DFS is not longer here).
+
+Limitations: no timing benchmark yet; no heuristic-based algorithms yet; steps are recorded but not visualized (Milestone 6); level 1 does not demonstrate DFS non-optimality (backlog #9).
+
+Next: Milestone 5 — Greedy Best-First and A* with Manhattan heuristic and tests.

@@ -10,7 +10,7 @@
 | M1 | Environment, Maven/JavaFX skeleton, git, docs, project skills | Done (see PROGRESS) |
 | M2 | Grid model, map loader, Canvas rendering | Done |
 | M3 | Player movement and collision (manual mode) | Done |
-| M4 | BFS + DFS + tests | Pending |
+| M4 | BFS + DFS + tests | Done |
 | M5 | Greedy + A* + heuristic tests | Pending |
 | M6 | Search visualization and playback controls | Pending |
 | M7 | Food, energy, win/lose rules | Pending |
