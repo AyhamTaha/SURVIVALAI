@@ -83,7 +83,10 @@ Done and verified:
 
 Limitations: timings are microseconds and noisy (documented, not hidden); the benchmark runs on the UI thread (fast on these maps, would need a background task on very large maps); levels 2 and 3 are generated test-bed maps, not final art; level 1-3 are the only levels; the results window has no export button.
 
-## Milestone 9, part 1 — pixel-art vertical slice (2026-12-01) — done, awaiting owner review
+## Owner feedback on Milestone 9 part 1 (2026-12-01) — slice rejected as too simple; concept phase
+The owner wants a much richer, immersive pixel-art survival look and four individually recognisable characters. Production art is **paused**; concept pages were produced instead (`docs/VISUAL_CONCEPTS.md`: environment with HUD and AI drawer, four characters, menu / character select / results). Nothing from the concepts is implemented in the game; implementation waits for owner approval. Existing logic, algorithms and the 145 tests are unchanged.
+
+## Milestone 9, part 1 — pixel-art vertical slice (2026-12-01) — built, then rejected by the owner as too basic (kept in the repo as the working baseline)
 Per the approved proposal the slice comes first, so the look can be reviewed before the rest is built.
 Done and verified:
 - `docs/ASSET_SPEC.md`: text pixel-art format, sizes (16x16), files, rules, what is committed vs git-ignored.

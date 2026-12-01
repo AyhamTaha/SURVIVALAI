@@ -28,3 +28,6 @@ assets/character-sprites/
 
 # Screenshots that show character sprites (derived from team photos)
 docs/screenshots/
+
+# Visual concepts derived from team photos and built concept pages (owner decision: personal sprites stay local)
+concepts/
