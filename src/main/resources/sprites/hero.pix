@@ -1,0 +1,90 @@
+# SURVIVE: AI - generic hero template, 16x16 pixels, original work (see docs/ASSET_SPEC.md)
+# One template for every character. A character only changes the colors (palette overrides),
+# so personal looks live in separate palette files, not in this shared shape.
+# Symbols: o outline, H hair, h hair highlight, S skin, s skin shade, E eye, b beard (skin colored when
+# the character has no beard), T shirt, t shirt shade, P pants, B boots.
+@palette
+. = transparent
+o = #1b1d23
+H = #6b4a2b
+h = #8a6540
+S = #e8b98f
+s = #c99770
+E = #1b1d23
+b = #e8b98f
+T = #4f8fd0
+t = #3b73ae
+P = #4a4f5c
+B = #3b2a1c
+
+# Facing the camera (down). Left half only; the right half mirrors it.
+@sprite front0 mirror
+........
+....oooo
+...oHHHH
+...oHhHH
+...oSSSS
+...oSESS
+...oSSSS
+...obbbb
+....obbb
+..oTTTTT
+..oTTtTT
+..oTTTTT
+..oPPPPP
+...oPPP.
+...oPPP.
+...oBBB.
+
+@sprite front1 extends front0
+row 14: ...oPPP..PPPo...
+row 15: ...oBBB..PPPo...
+row 16: .........BBB....
+
+# Facing away (up)
+@sprite back0 mirror
+........
+....oooo
+...oHHHH
+...oHhHH
+...oHHHH
+...oHHHH
+...oHHHH
+...oHHHH
+....oHHH
+..oTTTTT
+..oTTTTT
+..oTTTTT
+..oPPPPP
+...oPPP.
+...oPPP.
+...oBBB.
+
+@sprite back1 extends back0
+row 14: ...oPPP..PPPo...
+row 15: ...oBBB..PPPo...
+row 16: .........BBB....
+
+# Facing right. Facing left is this image mirrored by the program.
+@sprite side0
+................
+......oooooo....
+.....oHHHHHHo...
+....oHhHHHHSSo..
+....oHHHHHSEso..
+....oHHHHSSSSSo.
+....oHHHHSSSSo..
+....oHHHSbbbbo..
+.....oHSbbbo....
+....oTTTTTTTo...
+....oTTtTTTTo...
+....oTTTTTTTo...
+....oPPPPPPPo...
+.....oPPPPo.....
+.....oPPPPo.....
+.....oBBBBBo....
+
+@sprite side1 extends side0
+row 14: ....oPPo.oPPo...
+row 15: ....oPPo..oPPo..
+row 16: ....oBBBo.oBBBo.

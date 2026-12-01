@@ -1,0 +1,152 @@
+# SURVIVE: AI - tile art, 16x16 pixels, original work (see docs/ASSET_SPEC.md)
+@palette
+. = transparent
+g = #5f8f4a
+G = #6b9d54
+d = #4f7d3e
+f = #e8d96b
+w = #f4f0e0
+p = #e58fb0
+T = #2f6a3a
+L = #3f8a47
+D = #1f4a2a
+k = #6b4a2b
+K = #4a3320
+r = #8a8f98
+R = #a9aeb6
+q = #5b6068
+B = #2f7a3a
+b = #4aa04f
+o = #d9382f
+Y = #f2c14e
+y = #c8962f
+
+# Walkable ground, three variants chosen per cell
+@sprite grass0
+gggg gggg gggg gggg
+ggGg gggg gggg dggg
+gggg gggG gggg gggg
+gdgg gggg gggg gGgg
+gggg gggg gdgg gggg
+gggg Gggg gggg gggg
+gggg gggg gggg gggd
+gGgg gggg Gggg gggg
+gggg gdgg gggg gggg
+gggg gggg gggg gGgg
+dggg gggg gggg gggg
+gggg gggG gggg gggg
+gggg gggg gdgg gggg
+gGgg gggg gggg gggg
+gggg gggg gggg dggg
+gggg Gggg gggg gggg
+
+@sprite grass1
+gggg gggg gggg gggg
+gggg gdgg gggg gggg
+gggg dgdg gggg gGgg
+gggg gggg gggg gggg
+gGgg gggg gggg gggg
+gggg gggg gdgg gggg
+gggg gggg dgdg gggg
+gggg gggg gggg gggg
+gggg Gggg gggg gggG
+gdgg gggg gggg gggg
+dgdg gggg gggg gggg
+gggg gggg gggg gdgg
+gggg gGgg gggg dgdg
+gggg gggg gggg gggg
+gggg gggg Gggg gggg
+gggg gggg gggg gggg
+
+@sprite grass2
+gggg gggg gggg gggg
+gggg gggg gGgg gggg
+gggg gfgg gggg gggg
+gggg fwfg gggg gggg
+gggg gfgg gggg gGgg
+gggg gggg gggg gggg
+gGgg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gggg gggg gpgg
+gggg gggg gggg pwpg
+gggg gggg gggg gpgg
+gggg gGgg gggg gggg
+gggg gggg gggg gggg
+dggg gggg gggg gggg
+gggg gggg gGgg gggg
+gggg gggg gggg gggg
+
+# Obstacles (walls)
+@sprite tree mirror
+dddddddd
+dddddDDD
+dddDTLLT
+ddDTLLTT
+ddDTLTTT
+ddDTTTTT
+ddDTTTTT
+ddDTTTTT
+dddDTTTT
+dddDDTTT
+ddddDDDT
+ddddddKk
+ddddddKk
+ddddddKk
+dddddddd
+dddddddd
+
+@sprite rock mirror
+dddddddd
+dddddddd
+dddddddd
+dddddddd
+ddddqqRR
+dddqRRRR
+ddqRRRrr
+ddqRRrrr
+ddqRrrrr
+ddqrrrrr
+dddqrrrr
+ddddqqqq
+dddddddd
+dddddddd
+dddddddd
+dddddddd
+
+# Food: berry bush on grass
+@sprite food
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gBBB BBgg gggg
+gggg BbbB bbBg gggg
+ggBb bobb bbob Bggg
+ggBb bbbb obbb Bggg
+ggBb obbb bbbo Bggg
+gggB bbbb bbbB gggg
+gggg BBBB BBBg gggg
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+
+# Exit: golden flag on a stone base
+@sprite exit
+gggg gggg gggg gggg
+gggg gggg gggg gggg
+gggg gggk YYYg gggg
+gggg gggk YYYY gggg
+gggg gggk YYyY Yggg
+gggg gggk YYYY gggg
+gggg gggk YYYg gggg
+gggg gggk gggg gggg
+gggg gggk gggg gggg
+gggg gggk gggg gggg
+gggg gggk gggg gggg
+gggg gggk gggg gggg
+gggg gqrk rqgg gggg
+gggg qrrr rrqg gggg
+gggg gqqq qqgg gggg
+gggg gggg gggg gggg

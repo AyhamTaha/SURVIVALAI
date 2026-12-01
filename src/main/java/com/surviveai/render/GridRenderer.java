@@ -7,6 +7,7 @@ import com.surviveai.playback.PlaybackSnapshot;
 import java.util.List;
 import java.util.Set;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
@@ -41,8 +42,19 @@ public final class GridRenderer {
     /** As above; food on {@code consumedFood} cells has been eaten and is drawn as plain floor. */
     public static void draw(GraphicsContext g, GameMap map, double tile, Position player,
                             PlaybackSnapshot<Position> overlay, Set<Position> consumedFood) {
+        draw(g, map, tile, player, overlay, consumedFood, null, null);
+    }
+
+    /**
+     * Full version. With {@code art} the tiles, exit and food are pixel-art sprites and {@code heroImage}
+     * (already the right facing and walk frame) is the character; with null art the flat prototype look is used.
+     */
+    public static void draw(GraphicsContext g, GameMap map, double tile, Position player,
+                            PlaybackSnapshot<Position> overlay, Set<Position> consumedFood,
+                            Art art, Image heroImage) {
         g.setFill(ColorTheme.BACKGROUND);
         g.fillRect(0, 0, map.width() * tile, map.height() * tile);
+        g.setImageSmoothing(art == null); // crisp pixels for sprites
 
         for (int y = 0; y < map.height(); y++) {
             for (int x = 0; x < map.width(); x++) {
@@ -51,16 +63,29 @@ public final class GridRenderer {
                 if (type == TileType.FOOD && consumedFood.contains(cell)) {
                     type = TileType.FLOOR;
                 }
-                drawTile(g, type, x * tile, y * tile, tile);
+                if (art != null) {
+                    g.drawImage(art.tile(type, x, y), x * tile, y * tile, tile, tile);
+                } else {
+                    drawTile(g, type, x * tile, y * tile, tile);
+                }
             }
         }
-        drawStartRing(g, map.start(), tile);
-        drawMarker(g, map.exit(), tile, ColorTheme.EXIT, true);
+        if (art != null) {
+            g.drawImage(art.exit(), map.exit().x() * tile, map.exit().y() * tile, tile, tile);
+            drawStartRing(g, map.start(), tile);
+        } else {
+            drawStartRing(g, map.start(), tile);
+            drawMarker(g, map.exit(), tile, ColorTheme.EXIT, true);
+        }
         if (overlay != null) {
             drawOverlay(g, overlay, tile);
         }
         if (player != null) {
-            drawPlayer(g, player, tile);
+            if (heroImage != null) {
+                g.drawImage(heroImage, player.x() * tile, player.y() * tile, tile, tile);
+            } else {
+                drawPlayer(g, player, tile);
+            }
         }
         if (overlay != null && overlay.current() != null) {
             drawCurrent(g, overlay.current(), tile);

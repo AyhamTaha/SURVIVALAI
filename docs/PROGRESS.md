@@ -83,4 +83,18 @@ Done and verified:
 
 Limitations: timings are microseconds and noisy (documented, not hidden); the benchmark runs on the UI thread (fast on these maps, would need a background task on very large maps); levels 2 and 3 are generated test-bed maps, not final art; level 1-3 are the only levels; the results window has no export button.
 
-Next: Milestone 9 — UI polish, assets, character selection (final pixel-art look per the approved design proposal, starting with an asset spec and one-character vertical slice for your review).
+## Milestone 9, part 1 — pixel-art vertical slice (2026-12-01) — done, awaiting owner review
+Per the approved proposal the slice comes first, so the look can be reviewed before the rest is built.
+Done and verified:
+- `docs/ASSET_SPEC.md`: text pixel-art format, sizes (16x16), files, rules, what is committed vs git-ignored.
+- `pixel/PixelSheet` (pure Java): parses `.pix` sheets (palette, sprites, `mirror`, `extends` + `row N:` overrides, color overrides, `flipX`), strict validation with `PixelFormatException`.
+- Original art in `resources/sprites/`: `tiles.pix` (3 grass variants with flowers, tree, rock, berry bush, golden exit flag), `hero.pix` (generic hero: front/back/side x 2 walk frames; left = mirrored side).
+- `character/`: `CharacterStyle`, `Characters` (neutral Explorer always present; team palettes from git-ignored `sprites/characters/<id>.properties`). Only **Ayham** exists so far.
+- `render/Art` (loads sheets, deterministic tile variants, cached images), `GridRenderer` draws sprites (crisp, smoothing off) when art is available and falls back to the flat prototype look otherwise. `ui/App`: character selector + portrait in the top bar, hero faces the last move and alternates walk frames per move.
+- Tests: 145 total, all pass (`.\mvnw.cmd test`, BUILD SUCCESS). New: 8 `PixelSheetTest`, 4 `SpriteSheetsTest` (every shipped sprite is 16x16, symbols defined, ground tiles opaque, front symmetric), 4 `CharactersTest`.
+- Manual check in the running game with real key presses and zoomed screenshots: pixel tiles, berry bushes, flag, hero front/back/side right/left and both walk frames, character selector and portrait; AI overlay, energy bar and panel unchanged on top of the new art. One refinement made after the first look (face proportions).
+- Privacy: palette files and screenshots showing the sprite are git-ignored; verified no such file is tracked.
+
+Limitations / not done yet: only Ayham has a palette (Mustafa, Luay, Rawad pending your OK of the style; Luay's wavy and Rawad's curly hair need hair-shape variants beyond a recolor); no arms or idle animation; no main menu / character-select screen yet (the selector is a dropdown); results window and AI panel keep the dark UI style; levels 2 and 3 are still random test-bed maps drawn with the same tiles; walls are trees/rocks only (no water).
+
+Next (after review): remaining three characters, hair variants, main menu + character-select screen, results screen polish, idle animation; then Milestone 10 (regression, code review, final docs, demo guide).

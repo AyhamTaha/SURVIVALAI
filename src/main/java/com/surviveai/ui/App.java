@@ -1,5 +1,7 @@
 package com.surviveai.ui;
 
+import com.surviveai.character.CharacterStyle;
+import com.surviveai.character.Characters;
 import com.surviveai.level.Level;
 import com.surviveai.level.Levels;
 import com.surviveai.metrics.BenchmarkRunner;
@@ -7,6 +9,7 @@ import com.surviveai.metrics.ComparisonReport;
 import com.surviveai.model.Direction;
 import com.surviveai.model.GameMap;
 import com.surviveai.model.Position;
+import com.surviveai.render.Art;
 import com.surviveai.render.ColorTheme;
 import com.surviveai.render.GridRenderer;
 import com.surviveai.rules.GameEngine;
@@ -17,6 +20,7 @@ import com.surviveai.search.GridSearchProblem;
 import com.surviveai.search.SearchAlgorithm;
 import com.surviveai.search.SearchAlgorithms;
 import com.surviveai.search.SearchResult;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +31,8 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ToggleButton;
@@ -64,12 +70,42 @@ public class App extends Application {
     private ProgressBar energyBar;
     private Label energyText;
     private Label foodText;
+    private Art art;
+    private CharacterStyle style;
+    private Direction facing = Direction.DOWN;
+    private Position lastPlayer;
+    private ImageView portrait;
 
     @Override
     public void start(Stage stage) {
         stylesheet = getClass().getResource("/css/game.css").toExternalForm();
         level = Levels.all().get(0);
         engine = level.newEngine();
+        lastPlayer = engine.player();
+        try {
+            art = Art.load();
+        } catch (IOException | RuntimeException e) {
+            System.err.println("Pixel art unavailable, using the flat prototype look: " + e.getMessage());
+            art = null;
+        }
+        List<CharacterStyle> styles = Characters.available();
+        style = styles.size() > 1 ? styles.get(1) : styles.get(0); // first team character if present
+        portrait = new ImageView();
+        portrait.setFitWidth(40);
+        portrait.setFitHeight(40);
+        portrait.setSmooth(false);
+        ChoiceBox<String> heroBox = new ChoiceBox<>();
+        for (CharacterStyle s : styles) {
+            heroBox.getItems().add(s.name());
+        }
+        heroBox.getSelectionModel().select(styles.indexOf(style));
+        heroBox.setFocusTraversable(false);
+        heroBox.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            style = styles.get(b.intValue());
+            updatePortrait();
+            redraw();
+        });
+        updatePortrait();
 
         Label title = new Label(TITLE);
         title.getStyleClass().add("title");
@@ -94,7 +130,8 @@ public class App extends Application {
         energyText.getStyleClass().add("hint");
         foodText = new Label();
         foodText.getStyleClass().add("hint");
-        HBox top = new HBox(12, title, levelBox, spacer, energyLabel, energyBar, energyText, foodText, aiToggle);
+        HBox top = new HBox(12, title, levelBox, portrait, heroBox, spacer, energyLabel, energyBar, energyText,
+                foodText, aiToggle);
         top.getStyleClass().add("top-bar");
         top.setPadding(new Insets(8, 16, 8, 16));
         top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
@@ -145,6 +182,8 @@ public class App extends Application {
         } else if (k == KeyCode.R) {
             stopWalk();
             engine.reset();
+            facing = Direction.DOWN;
+            lastPlayer = engine.player();
             aiPanel.invalidate();
         } else if (k == KeyCode.TAB) {
             aiToggle.setSelected(!aiToggle.isSelected());
@@ -156,10 +195,16 @@ public class App extends Application {
         redraw();
     }
 
+    private void updatePortrait() {
+        portrait.setImage(art == null ? null : art.hero(style, Direction.DOWN, 0));
+    }
+
     private void chooseLevel(int index) {
         stopWalk();
         level = Levels.all().get(index);
         engine = level.newEngine();
+        facing = Direction.DOWN;
+        lastPlayer = engine.player();
         aiPanel.invalidate();
         redraw();
     }
@@ -239,8 +284,17 @@ public class App extends Application {
             canvas.setLayoutX((w - canvas.getWidth()) / 2);
             canvas.setLayoutY((h - canvas.getHeight()) / 2);
             var overlay = aiPanel.isVisible() ? aiPanel.snapshot() : null;
-            GridRenderer.draw(canvas.getGraphicsContext2D(), map, tile, engine.player(), overlay,
-                    engine.consumedFood());
+            Position now = engine.player();
+            if (!now.equals(lastPlayer)) {
+                Direction d = Direction.between(lastPlayer, now);
+                if (d != null) {
+                    facing = d;
+                }
+                lastPlayer = now;
+            }
+            Image hero = art == null ? null : art.hero(style, facing, engine.moves());
+            GridRenderer.draw(canvas.getGraphicsContext2D(), map, tile, now, overlay,
+                    engine.consumedFood(), art, hero);
         }
         updateHud();
     }

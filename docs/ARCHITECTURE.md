@@ -14,6 +14,9 @@ Package root: `com.surviveai`. Dependency direction: `ui/render/playback` → `r
 | `render` | Canvas `GridRenderer`, sprites, color theme |
 | `ui` | `Launcher`, `App`, views, controllers |
 
+## Pixel art and characters (Milestone 9)
+`pixel/PixelSheet` (pure Java parser/renderer of text sprites), `character/` (`CharacterStyle`, `Characters`: palette-only differences on one shared hero shape), `render/Art` (JavaFX images from sheets). `GridRenderer.draw(..., Art, heroImage)` is the only place that draws sprites; passing null art keeps the flat prototype look. Facing and walk frame are view state kept in `ui/App` (the engine knows nothing about them). Game logic, search and rules are unchanged by the art; sprites and palettes are data files. Details: `docs/ASSET_SPEC.md`.
+
 ## Levels and metrics (Milestone 8)
 `level/Level`, `Levels` (map resource + `GameRules`), `metrics/BenchmarkRunner` → `ComparisonReport` of `AlgorithmStats`, `metrics/BenchmarkCli`, `search/SearchAlgorithms`. All pure Java. `ui/ResultsWindow` only displays a report; `ui/App` owns the level selector and creates the report. Benchmarks run with recording off so timing is not distorted.
 

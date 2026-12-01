@@ -15,4 +15,4 @@ energy decrease, food restore and cap, win/lose transitions, collision with wall
 Same maps for all algorithms, warm-up runs, median of N, recording disabled. Results are only ever reported from real runs.
 
 ## Current status
-129 tests passing (levels, benchmark runner, map loader, game map, direction, game engine, energy rules, heuristic, shared contract test x 4 algorithms, BFS/DFS/Greedy/A* specifics, seeded random cross-check, playback, smoke). JavaFX UI (AiPanel, App, renderer) is verified manually with screenshots, not by unit tests. Algorithm tests begin in Milestone 4.
+145 tests passing (pixel sheets and shipped sprite files, characters, levels, benchmark runner, map loader, game map, direction, game engine, energy rules, heuristic, shared contract test x 4 algorithms, BFS/DFS/Greedy/A* specifics, seeded random cross-check, playback, smoke). JavaFX UI (AiPanel, App, renderer) is verified manually with screenshots, not by unit tests. Algorithm tests begin in Milestone 4.
