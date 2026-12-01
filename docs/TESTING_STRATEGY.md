@@ -15,4 +15,4 @@ energy decrease, food restore and cap, win/lose transitions, collision with wall
 Same maps for all algorithms, warm-up runs, median of N, recording disabled. Results are only ever reported from real runs.
 
 ## Current status
-1 smoke test passing (build pipeline). Real tests begin in Milestone 2/4.
+13 tests passing (map loader, game map, smoke). Algorithm tests begin in Milestone 4.

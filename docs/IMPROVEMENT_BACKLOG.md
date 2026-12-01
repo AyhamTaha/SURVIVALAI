@@ -5,7 +5,7 @@ Approval status: **Pending** = awaiting owner decision. Nothing below is impleme
 | # | Idea | Class | Benefit | Complexity | Dependencies | Approval | Status |
 |---|---|---|---|---|---|---|---|
 | 1 | Deterministic tie-breaking + same-map benchmarking + map validation | Essential | Correct, reproducible comparison | Low | — | Within scope | Planned (M2–M5, M8) |
-| 2 | Text-file map loader (multiple levels) | Recommended | Easy testing, many levels | Low (~0.5 day) | M2 | Pending | Not started |
+| 2 | Text-file map loader (multiple levels) | Recommended | Easy testing, many levels | Low (~0.5 day) | M2 | Implemented in M2 as the loader the milestone needed (more levels still to add) | Done (loader) |
 | 3 | Seeded random solvable-map generator | Recommended | Reproducible benchmarks on many maps | Low–Med | #2 | Pending | Not started |
 | 4 | Comparison table + bar chart | Recommended | Clear demo of results | Medium | M8 | Pending | Not started |
 | 5 | Explain panel (frontier/queue view per step) | Recommended | Strong teaching value | Medium | M6 | Pending | Not started |
