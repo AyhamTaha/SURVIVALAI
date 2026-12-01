@@ -1,5 +1,12 @@
 # UI/UX Guidelines (proposal — to be prototyped before full UI)
 
+## Final visual requirements (owner statement, 2026-12-01) — binding
+- The current grid/colored-square view is a **temporary prototype** for building and testing the AI. It stays as is until the owner approves a design.
+- The final game must have a **modern, polished, visually attractive 2D survival-game identity**, not a plain maze or basic grid puzzle: professional graphics, character sprites, animations, environments and a modern HUD.
+- The four team characters (Mustafa, Luay, Rawad, Ayham) are integrated into the final game using the owner-provided reference photos (stored in `assets/team-originals/`, git-ignored, never deleted or altered).
+- **Architecture consequence:** game logic (`model`, `rules`, `search`, `map`) must never depend on how things look. All visuals live behind `render/`/`ui/`; swapping the prototype renderer for a sprite/animation renderer must not require touching the algorithms or rules. Visual data (tile themes, sprite sheets, animation frames) is data-driven, not hard-coded in logic.
+- **Approval gate:** a written design proposal (style, palette, character treatment, environment, HUD mock-ups) is shown to the owner and approved **before** any major visual change is implemented. The proposal is prepared at the start of Milestone 6 (before the real UI is built around the search playback) and refined in Milestone 9.
+
 Style: modern 2D pixel-art survival, dark slate UI.
 
 ## Palette

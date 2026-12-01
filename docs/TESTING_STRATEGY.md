@@ -15,4 +15,4 @@ energy decrease, food restore and cap, win/lose transitions, collision with wall
 Same maps for all algorithms, warm-up runs, median of N, recording disabled. Results are only ever reported from real runs.
 
 ## Current status
-56 tests passing (map loader, game map, game engine, BFS/DFS contract + specific tests, smoke). The contract test is parameterized over algorithms; Greedy and A* are added to its `algorithms()` list in Milestone 5. Algorithm tests begin in Milestone 4.
+92 tests passing (map loader, game map, game engine, heuristic, shared contract test x 4 algorithms, BFS/DFS/Greedy/A* specifics, seeded random cross-check, smoke). Algorithm tests begin in Milestone 4.

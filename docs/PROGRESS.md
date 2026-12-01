@@ -37,4 +37,16 @@ Done and verified:
 
 Limitations: no timing benchmark yet; no heuristic-based algorithms yet; steps are recorded but not visualized (Milestone 6); level 1 does not demonstrate DFS non-optimality (backlog #9).
 
-Next: Milestone 5 — Greedy Best-First and A* with Manhattan heuristic and tests.
+## Owner clarification on visuals (2026-12-01)
+Recorded in `docs/UI_UX_GUIDELINES.md`, `docs/PROJECT_PLAN.md`, `docs/ARCHITECTURE.md` and `CLAUDE.md`: final game must be a polished modern 2D survival game using the four team characters; current grid view is a prototype and unchanged; logic/rendering stay separated; **design proposal + owner approval required before major visual changes** (proposal due at the start of Milestone 6).
+
+## Milestone 5 — Heuristic, Greedy Best-First, A* (2026-12-01) — complete
+Done and verified:
+- `heuristic/`: `Heuristic`, `ManhattanHeuristic`. `SearchProblem.heuristic()` hook (default 0). `GreedyBestFirstSearch`, `AStarSearch`, `QueueEntry`.
+- Tests: 92 total, all pass (`.\mvnw.cmd test`, BUILD SUCCESS). New: heuristic admissible/consistent (3), Greedy/A* specifics incl. hand-traced expansion (5), seeded 400-map cross-check of all four algorithms (1), and the shared contract test now runs for all four algorithms (52 cases).
+- Cross-check result: A* = BFS length on all 220 solvable random maps; DFS non-optimal on 190, Greedy on 92 (real run output).
+- Level 1 single run: BFS 40/94, DFS 40/46, Greedy 40/68, A* 40/86 (path/expanded).
+
+Limitations: no timing benchmark yet (Milestone 8); algorithms not yet connected to UI; level 1 does not separate the algorithms (backlog #9); inconsistent heuristics are not exercised beyond the zero heuristic.
+
+Next: Milestone 6 — first the **visual design proposal for your approval**, then search visualization and playback controls (run/pause/step/reset).

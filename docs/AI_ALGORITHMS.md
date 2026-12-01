@@ -47,4 +47,25 @@ Both: time O(V+E), space O(V) on a grid (V cells, E ≤ 4V). BFS frontier can ho
 ### Real numbers observed on level 1 (one run each, 20x13 map, Manhattan start→exit = 26)
 BFS: path 40 moves, 94 nodes expanded. DFS: path 40 moves, 46 nodes expanded. Level 1 is nearly a perfect maze (essentially one route), so it does **not** show DFS being non-optimal; DFS only expands fewer nodes here by luck of neighbor order. Open/loopy maps are needed for a meaningful comparison (see IMPROVEMENT_BACKLOG #9). Timing benchmarks are not reported yet (Milestone 8).
 
-Greedy Best-First and A* traces and results: added in Milestone 5.
+## Implemented in Milestone 5: Heuristic, Greedy Best-First, A*
+Code: `heuristic/Heuristic<S>`, `heuristic/ManhattanHeuristic`; `SearchProblem.heuristic(state)` (default 0 = uninformed; `GridSearchProblem` returns Manhattan distance to its goal, replaceable via constructor); `GreedyBestFirstSearch`, `AStarSearch`, package-private `QueueEntry` (priority, then insertion sequence → deterministic ties).
+
+**Heuristic:** h(n) = |x−xg| + |y−yg|. On a 4-directional unit-cost grid each move changes h by exactly 1, so h(a) ≤ 1 + h(b) (**consistent**) and h(goal) = 0, which implies **admissible**; walls only lengthen real paths. Verified by `ManhattanHeuristicTest` on every reachable cell of level 1 (admissible vs BFS true distance; consistent on every move).
+
+| | Greedy Best-First | A* |
+|---|---|---|
+| Priority | h(n) only | f(n) = g(n) + h(n) |
+| Structure | `PriorityQueue` + closed set | `PriorityQueue` + best-g `HashMap` |
+| Complete | Yes (finite graph, closed set) | Yes |
+| Optimal | **No** | **Yes** (admissible h) |
+| Time | O(V log V) | O(V log V) |
+Why A* skips stale entries: a state can be queued more than once; an entry whose g is worse than the best known g for that state is ignored when popped. With a consistent h no state is expanded twice.
+
+### Worked trace (3x7 open grid, start (0,0), goal (2,0))
+A*: f(0,0)=0+2; expand (0,0) → push (1,0) f=1+1=2, (0,1) f=1+3=4; expand (1,0) (f=2) → push (2,0) f=2+0=2, (1,1) f=2+2=4; expand (2,0) = goal. Expanded 3 nodes: (0,0),(1,0),(2,0). Greedy expands the same 3. BFS must also expand (0,1) first → 4 nodes. Asserted in `InformedSearchTest`.
+
+### Empirical evidence (real, from `AlgorithmComparisonPropertyTest`, seed 20261201)
+400 random maps (6–15 x 6–15, 28% walls, start top-left, goal bottom-right): 220 solvable. All four algorithms agree on solvability; A* length = BFS length on all 220; DFS path longer than the shortest on 190 of 220; Greedy longer on 92 of 220; DFS/Greedy never shorter. This is a correctness experiment, not a performance benchmark.
+
+### Level 1, single run (path length / nodes expanded)
+BFS 40 / 94 · DFS 40 / 46 · Greedy 40 / 68 · A* 40 / 86. Level 1 is nearly a maze with one route, so all find the same 40-move path, and uninformed DFS expands the fewest by luck of neighbor order. Informed searches do not shine on corridor mazes; open/loopy maps will show the differences (backlog #9, Milestone 8). Timing is not reported yet.

@@ -14,6 +14,9 @@ Package root: `com.surviveai`. Dependency direction: `ui/render/playback` → `r
 | `render` | Canvas `GridRenderer`, sprites, color theme |
 | `ui` | `Launcher`, `App`, views, controllers |
 
+## Rendering independence (owner requirement)
+The final visuals (sprites, animations, environments, modern HUD) will replace the prototype `GridRenderer`. To keep that cheap: `GameEngine`, `GameMap`, `SearchResult`/`SearchStep` and `SearchPlayback` expose plain data only (positions, tile types, events); renderers read them and never write back. Sprites, tile themes and animations will be data-driven resources. Planned: a small `GameRenderer` interface in `render/` so the prototype and the final renderer are interchangeable (introduced when the design is approved, not before).
+
 ## Search ↔ game communication
 The game builds a `SearchProblem<Position>` from a `GameMap` (start, goal test, neighbors in order U,R,D,L, unit step cost). An algorithm returns a `SearchResult`: found flag, path, expansion order, nodes expanded, path length, elapsed time, and a recorded list of `SearchStep` events when recording is enabled.
 
@@ -23,4 +26,4 @@ Replay model: the search runs to completion (off the UI thread if needed), then 
 ## Energy/food
 MVP: search plans on position only; `GameEngine` applies energy drain and food pickup while the character follows the path. Resource-aware planning would extend the state to (position, energy, collected food) — requires owner approval.
 
-Status (after Milestone 4): implemented `model` (Position, Direction, TileType, GameMap), `map` (MapLoader, MapFormatException), `rules` (GameEngine, MoveResult, GameStatus), `search` (SearchProblem, SearchAlgorithm, SearchResult, SearchStep, GridSearchProblem, BreadthFirstSearch, DepthFirstSearch), `render` (ColorTheme, GridRenderer), `ui` (App, Launcher). `heuristic`, `metrics`, `playback` are not started; Greedy and A* come in Milestone 5. The search layer is not connected to the UI yet.
+Status (after Milestone 5): implemented `model` (Position, Direction, TileType, GameMap), `map` (MapLoader, MapFormatException), `rules` (GameEngine, MoveResult, GameStatus), `heuristic` (Heuristic, ManhattanHeuristic), `search` (SearchProblem, SearchAlgorithm, SearchResult, SearchStep, GridSearchProblem, BreadthFirstSearch, DepthFirstSearch, GreedyBestFirstSearch, AStarSearch), `render` (ColorTheme, GridRenderer), `ui` (App, Launcher). `metrics`, `playback` are not started. The search layer is not connected to the UI yet.

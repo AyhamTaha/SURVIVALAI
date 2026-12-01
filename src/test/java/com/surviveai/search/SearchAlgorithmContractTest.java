@@ -16,11 +16,12 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Properties every algorithm in this project must satisfy (run for BFS and DFS now; Greedy and A* join later). */
+/** Properties every algorithm in this project must satisfy (BFS, DFS, Greedy, A*). */
 class SearchAlgorithmContractTest {
 
     static Stream<SearchAlgorithm> algorithms() {
-        return Stream.of(new BreadthFirstSearch(), new DepthFirstSearch());
+        return Stream.of(new BreadthFirstSearch(), new DepthFirstSearch(),
+                new GreedyBestFirstSearch(), new AStarSearch());
     }
 
     private static final GameMap OPEN3 = map("""

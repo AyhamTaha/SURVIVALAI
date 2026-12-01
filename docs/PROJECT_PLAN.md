@@ -11,12 +11,15 @@
 | M2 | Grid model, map loader, Canvas rendering | Done |
 | M3 | Player movement and collision (manual mode) | Done |
 | M4 | BFS + DFS + tests | Done |
-| M5 | Greedy + A* + heuristic tests | Pending |
+| M5 | Greedy + A* + heuristic tests | Done |
 | M6 | Search visualization and playback controls | Pending |
 | M7 | Food, energy, win/lose rules | Pending |
 | M8 | Comparison and metrics screen | Pending |
 | M9 | UI polish, assets, character selection | Pending |
 | M10 | Regression, code review, final docs, demo guide | Pending |
+
+## Visual direction gate
+Final look = polished modern 2D survival game with the four team characters (see UI_UX_GUIDELINES). The current grid view is a prototype and is not rebuilt without an approved design proposal. Proposal due at the start of M6; polish and asset work in M9.
 
 ## Risks
 JavaFX launch issues (mitigated: Launcher + javafx-maven-plugin, verified); animation performance on big maps (replay + speed cap); timing noise (warm-up, median); scope creep from resource-aware planning (needs approval).

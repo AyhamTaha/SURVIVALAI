@@ -13,6 +13,9 @@ University AI project: JavaFX 2D grid survival game that visualizes and compares
 - Team photos live in `assets/team-originals/` (git-ignored, repo is public). Never commit, push or upload them; derived sprites are committed only with the owner's explicit OK. Characters: Mustafa, Luay, Rawad, Ayham.
 - Assets must be original or properly licensed. Never claim real photos exist; use team photos only with permission.
 
+## Visual direction
+The current grid view is a temporary prototype. The final game must look like a polished modern 2D survival game (sprites, animation, environments, modern HUD) — see `docs/UI_UX_GUIDELINES.md`. Keep logic and rendering strictly separated; never hard-code visuals in logic. **Show a design proposal and get the owner's approval before any major visual change.**
+
 ## Workflow
 Per milestone: inspect → explain goal → plan → smallest increment → compile → test → review → update docs + `docs/PROGRESS.md` → summarize with limitations. Commit after stable milestones. Never claim tests passed without running them. Never fabricate benchmarks.
 Significant new features or architecture changes: record in `docs/IMPROVEMENT_BACKLOG.md` and wait for approval. Small safe improvements are fine.

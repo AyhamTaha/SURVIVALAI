@@ -1,5 +1,7 @@
 package com.surviveai.search;
 
+import com.surviveai.heuristic.Heuristic;
+import com.surviveai.heuristic.ManhattanHeuristic;
 import com.surviveai.model.GameMap;
 import com.surviveai.model.Position;
 import java.util.List;
@@ -11,14 +13,21 @@ public final class GridSearchProblem implements SearchProblem<Position> {
     private final Position start;
     private final Position goal;
 
-    /** start and goal may be any positions (even walls or outside the map): algorithms report "not found". */
+    private final Heuristic<Position> heuristic;
+
+    /** Uses the Manhattan heuristic. start and goal may be any positions (even walls or outside the map): algorithms report "not found". */
     public GridSearchProblem(GameMap map, Position start, Position goal) {
-        if (map == null || start == null || goal == null) {
-            throw new IllegalArgumentException("map, start and goal must not be null");
+        this(map, start, goal, new ManhattanHeuristic());
+    }
+
+    public GridSearchProblem(GameMap map, Position start, Position goal, Heuristic<Position> heuristic) {
+        if (map == null || start == null || goal == null || heuristic == null) {
+            throw new IllegalArgumentException("map, start, goal and heuristic must not be null");
         }
         this.map = map;
         this.start = start;
         this.goal = goal;
+        this.heuristic = heuristic;
     }
 
     /** Convenience: the map's own start and exit. */
@@ -48,5 +57,10 @@ public final class GridSearchProblem implements SearchProblem<Position> {
     @Override
     public boolean isTraversable(Position state) {
         return map.isWalkable(state);
+    }
+
+    @Override
+    public int heuristic(Position state) {
+        return heuristic.estimate(state, goal);
     }
 }

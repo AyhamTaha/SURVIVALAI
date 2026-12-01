@@ -20,6 +20,14 @@ public interface SearchProblem<S> {
     /** False if the state cannot be occupied (wall, outside the map). A non-traversable start means "no solution". */
     boolean isTraversable(S state);
 
+    /**
+     * Heuristic estimate h(state) of the remaining cost to the goal; used by Greedy Best-First and A*.
+     * Default 0 means "no information" (uninformed). Must never be negative.
+     */
+    default int heuristic(S state) {
+        return 0;
+    }
+
     /** Cost of one move. Uniform 1 in this project; used by cost-aware algorithms (A*). */
     default int stepCost(S from, S to) {
         return 1;
