@@ -20,4 +20,13 @@ Done and verified:
 
 Limitations: no player, input, search or HUD yet; only one level; renderer is not unit-tested (visual check only).
 
-Next: Milestone 3 — player movement and collision (manual mode).
+## Milestone 3 — Player movement and collision (2026-12-01) — complete
+Done and verified:
+- `rules/GameEngine`: deterministic engine for one run — `tryMove(Direction)` returns `MOVED`, `BLOCKED` (wall or map edge, not counted) or `GAME_OVER`; move counter; `WON` when the exit is reached; `reset()`. `MoveResult`, `GameStatus` enums. No JavaFX.
+- `render/GridRenderer` draws the player (teal) and the start cell as a ring; `ui/App` handles arrows/WASD and R, with a status bar (moves, win message). The UI only forwards input and redraws.
+- Tests: 21 total, all pass (`GameEngineTest`: 8 new — start state, moves, wall block, map edge, win, ignored moves after win, reset, detour path, null map).
+- Manual check: launched the app, sent real key presses (S, S, D) and captured the window: player moved two cells, status showed "Moves: 2", blocked D was not counted, exit marker visible.
+
+Limitations: the win-message screen and reset key were covered by unit tests but not by a screenshot; no food/energy yet (Milestone 7); the engine will be driven by search paths in AI mode later.
+
+Next: Milestone 4 — BFS and DFS with unit tests (pure Java).

@@ -14,6 +14,8 @@ public final class ColorTheme {
     public static final Color FLOOR_GRID = Color.web("#5f8250");
     public static final Color FOOD = Color.web("#e94f37");
     public static final Color START = Color.web("#4fc3f7");
+    public static final Color PLAYER = Color.web("#2ec4b6");
+    public static final Color PLAYER_OUTLINE = Color.web("#0b3d3a");
     public static final Color EXIT = Color.web("#f2c14e");
     public static final Color TEXT = Color.web("#e8e8e8");
 }

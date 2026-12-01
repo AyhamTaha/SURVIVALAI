@@ -19,7 +19,8 @@ public final class GridRenderer {
         return Math.max(4, Math.floor(Math.min(areaWidth / map.width(), areaHeight / map.height())));
     }
 
-    public static void draw(GraphicsContext g, GameMap map, double tile) {
+    /** Draws the map and, if non-null, the player at the given cell. */
+    public static void draw(GraphicsContext g, GameMap map, double tile, Position player) {
         g.setFill(ColorTheme.BACKGROUND);
         g.fillRect(0, 0, map.width() * tile, map.height() * tile);
 
@@ -28,8 +29,30 @@ public final class GridRenderer {
                 drawTile(g, map.tileAt(new Position(x, y)), x * tile, y * tile, tile);
             }
         }
-        drawMarker(g, map.start(), tile, ColorTheme.START, false);
+        drawStartRing(g, map.start(), tile);
         drawMarker(g, map.exit(), tile, ColorTheme.EXIT, true);
+        if (player != null) {
+            drawPlayer(g, player, tile);
+        }
+    }
+
+    private static void drawStartRing(GraphicsContext g, Position p, double t) {
+        double inset = t * 0.15;
+        g.setStroke(ColorTheme.START);
+        g.setLineWidth(Math.max(2, t * 0.08));
+        g.strokeOval(p.x() * t + inset, p.y() * t + inset, t - 2 * inset, t - 2 * inset);
+        g.setLineWidth(1);
+    }
+
+    private static void drawPlayer(GraphicsContext g, Position p, double t) {
+        double inset = t * 0.2;
+        double size = t - 2 * inset;
+        g.setFill(ColorTheme.PLAYER);
+        g.fillOval(p.x() * t + inset, p.y() * t + inset, size, size);
+        g.setStroke(ColorTheme.PLAYER_OUTLINE);
+        g.setLineWidth(Math.max(1.5, t * 0.05));
+        g.strokeOval(p.x() * t + inset, p.y() * t + inset, size, size);
+        g.setLineWidth(1);
     }
 
     private static void drawTile(GraphicsContext g, TileType type, double px, double py, double t) {
