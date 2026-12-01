@@ -1,0 +1,29 @@
+# CLAUDE.md — SURVIVE: AI permanent project rules
+
+University AI project: JavaFX 2D grid survival game that visualizes and compares BFS, DFS, Greedy Best-First and A*. The owner is a CS student who must explain every part to their professor — keep code readable, explain what you build, never treat it as a black box.
+
+## Hard rules
+- **Java 21 only** (Temurin). No Python/JS/C# in the project. JavaFX 21 for UI. Maven (use `mvnw`), JUnit 5, Git.
+- **Search algorithms are hand-written** in `com.surviveai.search`. No search/AI libraries.
+- No Minimax/GA/RL or other AI techniques without owner approval.
+- `search/`, `model/`, `map/`, `rules/`, `heuristic/`, `metrics/` must **not import JavaFX**. Only `ui/`, `render/`, `playback/` may.
+- Movement rules identical for all algorithms: 4-directional, neighbor order Up, Right, Down, Left, unit cost. Heuristic = Manhattan distance.
+- DFS is never presented as optimal. Document completeness/optimality honestly.
+- Game rules are deterministic and testable. Resource-aware planning (energy/food changing the optimal path) changes the state space — explain it and get approval before implementing.
+- Assets must be original or properly licensed. Never claim real photos exist; use team photos only with permission.
+
+## Workflow
+Per milestone: inspect → explain goal → plan → smallest increment → compile → test → review → update docs + `docs/PROGRESS.md` → summarize with limitations. Commit after stable milestones. Never claim tests passed without running them. Never fabricate benchmarks.
+Significant new features or architecture changes: record in `docs/IMPROVEMENT_BACKLOG.md` and wait for approval. Small safe improvements are fine.
+Ask before: paid services, external accounts/OAuth, destructive git ops (reset/force-push/branch delete), untrusted installs. Never commit secrets.
+
+## Commands (PowerShell; JDK 21 must be first on PATH)
+```
+$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot'; $env:Path="$env:JAVA_HOME\bin;$env:Path"
+.\mvnw.cmd test          # compile + all tests
+.\mvnw.cmd javafx:run    # run the game
+```
+Note: an old Java 8 JRE earlier in the machine PATH can shadow JDK 21 in some shells; set JAVA_HOME as above.
+
+## Layout
+See `docs/ARCHITECTURE.md`. Package root `com.surviveai`. Project skills in `.claude/skills/`.
