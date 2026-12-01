@@ -306,6 +306,10 @@ final class GameView extends BorderPane {
         }
     }
 
+    void releaseAllKeys() {
+        held.clear();
+    }
+
     private static Direction direction(KeyCode k) {
         return switch (k) {
             case UP, W -> Direction.UP;

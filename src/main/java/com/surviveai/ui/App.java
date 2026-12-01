@@ -33,9 +33,16 @@ public class App extends Application {
                 game.onKey(e);
             }
         });
-        scene.setOnKeyReleased(e -> {
+        // A filter (not a handler) so a focused control can never swallow a key release and leave the hero walking.
+        scene.addEventFilter(javafx.scene.input.KeyEvent.KEY_RELEASED, e -> {
             if (game != null) {
                 game.onKeyReleased(e);
+            }
+        });
+        // Losing focus (alt-tab, dialogs) would also lose the release event: stop moving.
+        stage.focusedProperty().addListener((o, was, now) -> {
+            if (!now && game != null) {
+                game.releaseAllKeys();
             }
         });
         stage.setTitle(TITLE);
