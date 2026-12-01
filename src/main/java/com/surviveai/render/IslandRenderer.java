@@ -205,8 +205,17 @@ public final class IslandRenderer {
                 case BOG -> (int) Math.floor(t * 1.2 + p.x()) & 1;
                 default -> 0;
             };
-            list.add(new Entry(p.y(), () -> draw(g, img("obj:" + p.obj() + ":" + p.variant() + ":" + fr,
-                    () -> ObjectSprites.of(p.obj(), p.variant(), fr)), p.x(), p.y(), cx, cy)));
+            boolean tree = p.obj() == Obj.OAK || p.obj() == Obj.PINE || p.obj() == Obj.PALM;
+            list.add(new Entry(p.y(), () -> {
+                Img im = img("obj:" + p.obj() + ":" + p.variant() + ":" + fr, () -> ObjectSprites.of(p.obj(), p.variant(), fr));
+                // A tree standing in front of the hero fades so he stays visible (look only, no game effect).
+                boolean covers = tree && p.y() > st.heroY()
+                        && p.x() - im.ax() < st.heroX() + 10 && p.x() - im.ax() + im.image().getWidth() > st.heroX() - 10
+                        && p.y() - im.ay() < st.heroY() && p.y() - im.ay() + im.image().getHeight() > st.heroY() - 58;
+                if (covers) g.setGlobalAlpha(.42);
+                draw(g, im, p.x(), p.y(), cx, cy);
+                if (covers) g.setGlobalAlpha(1);
+            }));
         }
         double ex = map.exit().x() * T + 16, ey = map.exit().y() * T + 16;
         if (terrain.hasDock()) {
