@@ -104,3 +104,14 @@ Done and verified:
 Limitations / not done yet: only Ayham has a palette (Mustafa, Luay, Rawad pending your OK of the style; Luay's wavy and Rawad's curly hair need hair-shape variants beyond a recolor); no arms or idle animation; no main menu / character-select screen yet (the selector is a dropdown); results window and AI panel keep the dark UI style; levels 2 and 3 are still random test-bed maps drawn with the same tiles; walls are trees/rocks only (no water).
 
 Next (after review): remaining three characters, hair variants, main menu + character-select screen, results screen polish, idle animation; then Milestone 10 (regression, code review, final docs, demo guide).
+
+## Milestone 9, full implementation of the approved v3 design (2026-12-01)
+Owner approved the v3 concepts (with a final Ayham refinement) and asked for the full implementation while keeping logic, algorithms and tests intact.
+Done and verified:
+- Visual core (`visual/`, pure Java, no JavaFX): pixel canvas, deterministic noise, ground painter (dithered biome borders, wet sand, animated water with foam), decor (fallen logs, flowers, mushrooms, reeds, swaying grass), object sprites (trees with sway, rocks, bushes, tent, campfire frames, dock, boat), island generator (30x18, solvability checked), camera (follow/pan/clamp/margin), move animator, footprints, day/golden/night mood, character painter (4 directions, idle + 4-frame walk, hair/beard/outfit styles).
+- Characters: Ayham refined (beard confined to lower face/jaw below the eyes, narrower face, textured forward hair, same clothing). Luay, Mustafa, Rawad unchanged in design. Per-person specs live in git-ignored `src/main/resources/sprites/characters/<id>.character`; code contains only generic styles; the built-in "Explorer" always works.
+- UI: main menu, survivor-selection screen (turntable, outfit buttons), game screen with HUD card (portrait, energy segments, food, moves), minimap, collapsible AI drawer (Tab) wrapping the existing AiPanel, results card (win/lose, play again, compare, next level, menu). Levels 1-3 get the island look via `TerrainMap.derive`; level 4 is the generated island. Logic/search/rules untouched.
+- Tests: 174 total, all pass (`.\mvnw.cmd -B test`, BUILD SUCCESS) — the original 145 plus new visual, level and camera tests.
+- Checked in the real running game by screenshots: menu, survivor select, island camp, AI run (A*), walk-path to the boat, results card, collapsed drawer, light moods.
+
+Limitations: side-view faces are small (~32x55 px sprite) so likeness is limited; the results card covers the hero at the boat; legacy `pixel/`, `Art`, `GridRenderer`, `Characters` remain as unused fallback; no bundled pixel font; sprites/photos are local only and the push to GitHub still needs the owner's credentials.

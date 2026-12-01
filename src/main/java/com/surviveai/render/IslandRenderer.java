@@ -1,0 +1,363 @@
+package com.surviveai.render;
+
+import com.surviveai.character.CharacterSpec;
+import com.surviveai.model.Direction;
+import com.surviveai.model.GameMap;
+import com.surviveai.model.Position;
+import com.surviveai.playback.PlaybackSnapshot;
+import com.surviveai.visual.Camera;
+import com.surviveai.visual.CharacterPainter;
+import com.surviveai.visual.Decor;
+import com.surviveai.visual.DecorItem;
+import com.surviveai.visual.Footprint;
+import com.surviveai.visual.GroundLayer;
+import com.surviveai.visual.GroundPainter;
+import com.surviveai.visual.Mood;
+import com.surviveai.visual.Noise;
+import com.surviveai.visual.Obj;
+import com.surviveai.visual.ObjectSprites;
+import com.surviveai.visual.Sprite;
+import com.surviveai.visual.TerrainMap;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.RadialGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
+
+/**
+ * Draws one level in its island look. Rendering only: it reads the map, the terrain and the current state and never
+ * changes any of them. The ground is painted once, the water is re-painted a few times per second, and all sprites
+ * are painted lazily once and cached.
+ */
+public final class IslandRenderer {
+
+    private static final int T = GroundLayer.TILE;
+
+    /** Everything that changes from frame to frame. */
+    public record FrameState(double time, Mood mood, double heroX, double heroY, Direction facing, boolean walking,
+                             int frame, boolean blink, CharacterSpec spec, int outfit,
+                             PlaybackSnapshot<Position> overlay, Set<Position> consumed, List<Footprint> footprints) {}
+
+    private record Img(Image image, int ax, int ay) {}
+
+    private record Placed(double x, double y, Obj obj, int variant, boolean food, Position cell) {}
+
+    private record Entry(double y, Runnable draw) {}
+
+    private final TerrainMap terrain;
+    private final GameMap map;
+    private final GroundLayer ground;
+    private final List<DecorItem> animatedDecor = new ArrayList<>();
+    private final WritableImage groundImg;
+    private final WritableImage waterImg;
+    private final int[] waterPx;
+    private double lastWater = -1;
+    private final Map<String, Img> cache = new HashMap<>();
+    private final List<Placed> placed = new ArrayList<>();
+
+    public IslandRenderer(GameMap map, TerrainMap terrain) {
+        this.map = map;
+        this.terrain = terrain;
+        this.ground = GroundPainter.paint(terrain);
+        List<DecorItem> decor = Decor.generate(terrain);
+        Decor.bake(ground, decor);
+        for (DecorItem d : decor) {
+            if (d.kind().animated()) {
+                animatedDecor.add(d);
+            }
+        }
+        int pw = ground.width(), ph = ground.height();
+        groundImg = new WritableImage(pw, ph);
+        groundImg.getPixelWriter().setPixels(0, 0, pw, ph, PixelFormat.getIntArgbInstance(), ground.argb(), 0, pw);
+        waterImg = new WritableImage(pw, ph);
+        waterPx = new int[pw * ph];
+        for (int y = 0; y < terrain.height(); y++) {
+            for (int x = 0; x < terrain.width(); x++) {
+                Obj o = terrain.object(x, y);
+                int s = (int) Math.floor(Noise.hash(x, y, 63) * 8);
+                double jx = o == Obj.TENT || o == Obj.FIRE || o == Obj.CRATE ? 0 : Math.floor((Noise.hash(x, y, 61) - .5) * 9);
+                double jy = o == Obj.TENT || o == Obj.FIRE || o == Obj.CRATE ? 2 : Math.floor((Noise.hash(x, y, 62) - .5) * 5);
+                if (o != Obj.NONE) {
+                    placed.add(new Placed(x * T + 16 + jx, y * T + 28 + jy, o, s, false, new Position(x, y)));
+                } else if (terrain.hasFood(x, y)) {
+                    placed.add(new Placed(x * T + 16, y * T + 28, Obj.BUSH, 0, true, new Position(x, y)));
+                }
+            }
+        }
+    }
+
+    public int worldWidth() {
+        return ground.width();
+    }
+
+    public int worldHeight() {
+        return ground.height();
+    }
+
+    // ---------------------------------------------------------------- image cache
+    private Img img(String key, Supplier<Sprite> make) {
+        Img cached = cache.get(key);
+        if (cached == null) {
+            Sprite s = make.get();
+            WritableImage w = new WritableImage(s.width(), s.height());
+            w.getPixelWriter().setPixels(0, 0, s.width(), s.height(), PixelFormat.getIntArgbInstance(), s.argb(), 0, s.width());
+            cached = new Img(w, s.anchorX(), s.anchorY());
+            cache.put(key, cached);
+        }
+        return cached;
+    }
+
+    private void draw(GraphicsContext g, Img i, double wx, double wy, int cx, int cy) {
+        g.drawImage(i.image(), Math.round(wx - i.ax() - cx), Math.round(wy - i.ay() - cy));
+    }
+
+    // ---------------------------------------------------------------- rendering
+    /** Draws the visible part of the level into the canvas; {@code zoom} is the integer pixel scale. */
+    public void render(GraphicsContext g, Camera cam, int zoom, FrameState st) {
+        int vw = cam.viewWidth(), vh = cam.viewHeight(), cx = cam.x(), cy = cam.y();
+        double t = st.time();
+        g.save();
+        g.scale(zoom, zoom);
+        g.setImageSmoothing(false);
+        g.setFill(Color.rgb(16, 36, 26));
+        g.fillRect(0, 0, vw, vh);
+
+        // ground and water
+        if (t - lastWater > .1 || lastWater < 0) {
+            GroundPainter.paintWater(ground, t, waterPx);
+            waterImg.getPixelWriter().setPixels(0, 0, ground.width(), ground.height(), PixelFormat.getIntArgbInstance(), waterPx, 0, ground.width());
+            lastWater = t;
+        }
+        blit(g, waterImg, cx, cy, vw, vh);
+        blit(g, groundImg, cx, cy, vw, vh);
+
+        // animated ground details
+        for (DecorItem d : animatedDecor) {
+            if (d.x() < cx - 12 || d.x() > cx + vw + 12 || d.y() < cy - 12 || d.y() > cy + vh + 14) {
+                continue;
+            }
+            int frame = new int[] {0, 1, 0, 2}[(int) Math.floor(t * 2.2 + d.x() * .07) & 3];
+            Img im = img("decor:" + d.kind() + ":" + d.color() + ":" + frame, () -> Decor.sprite(d, frame));
+            draw(g, im, d.x(), d.y(), cx, cy);
+        }
+        // footprints
+        for (Footprint f : st.footprints()) {
+            double age = t - f.born();
+            if (age < 0 || age > Footprint.LIFETIME) {
+                continue;
+            }
+            g.setGlobalAlpha(.35 * (1 - age / Footprint.LIFETIME));
+            g.setFill(Color.rgb(60, 40, 24));
+            g.fillRect(Math.round(f.x() - cx), Math.round(f.y() - cy), 2, 3);
+            g.setGlobalAlpha(1);
+        }
+
+        // AI underlay: explored cells and frontier
+        PlaybackSnapshot<Position> ov = st.overlay();
+        if (ov != null) {
+            g.setLineWidth(1);
+            g.setLineDashes(2, 2);
+            for (Position p : ov.explored()) {
+                double x = p.x() * T - cx, y = p.y() * T - cy;
+                if (x < -T || y < -T || x > vw || y > vh) continue;
+                g.setFill(Color.rgb(255, 205, 90, .22));
+                g.fillRect(x + 1, y + 1, T - 2, T - 2);
+                g.setStroke(Color.rgb(255, 220, 120, .85));
+                g.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3);
+            }
+            g.setLineDashes();
+            for (Position p : ov.frontier()) {
+                double x = p.x() * T + 16 - cx, y = p.y() * T + 16 - cy;
+                if (x < -8 || y < -8 || x > vw + 8 || y > vh + 8) continue;
+                double r = 3 + (Math.sin(t * 4 + p.x() * 3 + p.y()) > .3 ? 1 : 0);
+                g.setFill(Color.rgb(20, 40, 60, .75));
+                g.fillOval(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2);
+                g.setFill(Color.rgb(88, 208, 255));
+                g.fillOval(x - r, y - r, 2 * r, 2 * r);
+            }
+        }
+
+        // y-sorted objects, dock, boat, flag, hero
+        List<Entry> list = new ArrayList<>();
+        int frame3 = (int) Math.floor(t * 2.4) % 3;
+        for (Placed p : placed) {
+            if (p.x() < cx - 70 || p.x() > cx + vw + 70 || p.y() < cy - 10 || p.y() > cy + vh + 100) continue;
+            if (p.food()) {
+                if (st.consumed().contains(p.cell())) continue;
+                list.add(new Entry(p.y(), () -> draw(g, img("food", ObjectSprites::foodBush), p.x(), p.y(), cx, cy)));
+                continue;
+            }
+            int fr = switch (p.obj()) {
+                case OAK, PINE, PALM -> (int) Math.floor(t * 1.1 + p.x() * .05 + p.y() * .03) % 3;
+                case FIRE -> frame3;
+                case BOG -> (int) Math.floor(t * 1.2 + p.x()) & 1;
+                default -> 0;
+            };
+            list.add(new Entry(p.y(), () -> draw(g, img("obj:" + p.obj() + ":" + p.variant() + ":" + fr,
+                    () -> ObjectSprites.of(p.obj(), p.variant(), fr)), p.x(), p.y(), cx, cy)));
+        }
+        double ex = map.exit().x() * T + 16, ey = map.exit().y() * T + 16;
+        if (terrain.hasDock()) {
+            int dx = terrain.exitDx(), dy = terrain.exitDy();
+            draw(g, img("dock:" + dx + ":" + dy, () -> ObjectSprites.dock(dx, dy)), ex, ey, cx, cy);
+            double bx = ex + dx * ObjectSprites.BOAT_OFFSET, by = ey + dy * ObjectSprites.BOAT_OFFSET + Math.sin(t * 1.8) * 1.2;
+            list.add(new Entry(by + 8, () -> draw(g, img("boat:" + frame3, () -> ObjectSprites.boat(frame3)), bx, by + 8, cx, cy)));
+        } else {
+            list.add(new Entry(ey + 12, () -> draw(g, img("flag:" + frame3, () -> ObjectSprites.flag(frame3)), ex - 4, ey + 12, cx, cy)));
+        }
+        String heroKey = "hero:" + st.spec().id() + ":" + st.outfit() + ":" + st.facing() + ":" + st.walking() + ":" + st.frame() + ":" + st.blink();
+        list.add(new Entry(st.heroY(), () -> {
+            Img shadowless = img(heroKey, () -> CharacterPainter.frame(st.spec(), st.outfit(), st.facing(), st.walking(), st.frame(), st.blink()));
+            g.setFill(Color.rgb(14, 26, 14, .28));
+            g.fillOval(Math.round(st.heroX() - cx - 10), Math.round(st.heroY() - cy - 3), 20, 6);
+            draw(g, shadowless, st.heroX(), st.heroY(), cx, cy);
+        }));
+        list.sort((a, b) -> Double.compare(a.y(), b.y()));
+        for (Entry e : list) {
+            e.draw().run();
+        }
+
+        ambient(g, t, cx, cy, vw, vh, st.mood());
+
+        // AI path and current cell on top so they stay readable
+        if (ov != null) {
+            List<Position> path = ov.path();
+            if (path.size() > 1) {
+                double[] xs = new double[path.size()], ys = new double[path.size()];
+                for (int i = 0; i < path.size(); i++) {
+                    xs[i] = path.get(i).x() * T + 16 - cx;
+                    ys[i] = path.get(i).y() * T + 16 - cy;
+                }
+                g.setLineCap(StrokeLineCap.ROUND);
+                g.setLineJoin(StrokeLineJoin.ROUND);
+                g.setStroke(Color.rgb(20, 20, 30, .8));
+                g.setLineWidth(7);
+                g.strokePolyline(xs, ys, xs.length);
+                g.setStroke(Color.rgb(255, 246, 214));
+                g.setLineWidth(3);
+                g.setLineDashes(6, 4);
+                g.setLineDashOffset(-t * 14);
+                g.strokePolyline(xs, ys, xs.length);
+                g.setLineDashes();
+            }
+            if (ov.current() != null) {
+                double x = ov.current().x() * T + 16 - cx, y = ov.current().y() * T + 16 - cy, r = 11 + Math.sin(t * 5);
+                g.setStroke(Color.rgb(255, 79, 216));
+                g.setLineWidth(2.5);
+                g.strokeOval(x - r, y - r, 2 * r, 2 * r);
+            }
+        }
+        lighting(g, t, vw, vh, st.mood(), cx, cy);
+        g.restore();
+    }
+
+    private void blit(GraphicsContext g, Image img, int cx, int cy, int vw, int vh) {
+        int sx = Math.max(0, cx), sy = Math.max(0, cy);
+        int ex = Math.min((int) img.getWidth(), cx + vw), ey = Math.min((int) img.getHeight(), cy + vh);
+        if (ex <= sx || ey <= sy) return;
+        g.drawImage(img, sx, sy, ex - sx, ey - sy, sx - cx, sy - cy, ex - sx, ey - sy);
+    }
+
+    private void ambient(GraphicsContext g, double t, int cx, int cy, int vw, int vh, Mood mood) {
+        if (mood == Mood.NIGHT) return;
+        for (int i = 0; i < 5; i++) {
+            double bx = 300 + i * 150 + Math.sin(t * .7 + i * 2) * 60, by = 200 + (i % 3) * 90 + Math.cos(t * .9 + i) * 40;
+            if (bx < cx - 10 || bx > cx + vw + 10 || by < cy - 10 || by > cy + vh + 10) continue;
+            int f = Math.sin(t * 14 + i) > 0 ? 2 : 1;
+            Color col = new Color[] {Color.rgb(255, 210, 74), Color.rgb(255, 158, 199), Color.rgb(142, 201, 255), Color.WHITE, Color.rgb(255, 179, 107)}[i];
+            double x = Math.floor(bx - cx), y = Math.floor(by - cy);
+            g.setFill(Color.rgb(42, 36, 32));
+            g.fillRect(x, y, 1, 1);
+            g.setFill(col);
+            g.fillRect(x - f, y - 1, 1, 2);
+            g.fillRect(x + f, y - 1, 1, 2);
+        }
+        for (int i = 0; i < 14; i++) {
+            double lx = ((i * 97 + t * 9 + Math.sin(t + i) * 6) % (vw + 20)) - 10, ly = ((i * 53 + t * 12) % (vh + 20)) - 10;
+            g.setFill(i % 2 == 0 ? Color.rgb(200, 148, 58) : Color.rgb(224, 176, 74));
+            g.fillRect(Math.floor(lx), Math.floor(ly), 1, 1);
+        }
+    }
+
+    private void lighting(GraphicsContext g, double t, int vw, int vh, Mood mood, int cx, int cy) {
+        // soft cloud shadows drifting over the island
+        g.setGlobalBlendMode(BlendMode.MULTIPLY);
+        for (int i = 0; i < 3; i++) {
+            double x = ((t * 7 + i * 340) % (ground.width() + 400)) - 200 - cx, y = 180 + i * 150 - cy;
+            g.setFill(new RadialGradient(0, 0, x, y, 110, false, CycleMethod.NO_CYCLE,
+                    new Stop(0, Color.rgb(150, 158, 185)), new Stop(1, Color.WHITE)));
+            g.fillOval(x - 110, y - 70, 220, 140);
+        }
+        g.setGlobalBlendMode(BlendMode.SRC_OVER);
+        switch (mood) {
+            case GOLDEN -> {
+                g.setGlobalBlendMode(BlendMode.SOFT_LIGHT);
+                g.setFill(Color.rgb(255, 170, 70, .5));
+                g.fillRect(0, 0, vw, vh);
+                g.setGlobalBlendMode(BlendMode.SRC_OVER);
+                g.setFill(Color.rgb(255, 230, 160, .055));
+                for (int i = 0; i < 4; i++) {
+                    double bx = i * (vw / 3.0) - 20;
+                    g.fillPolygon(new double[] {bx, bx + 40, bx + 150, bx + 100}, new double[] {0, 0, vh, vh}, 4);
+                }
+            }
+            case NIGHT -> {
+                g.setGlobalBlendMode(BlendMode.MULTIPLY);
+                g.setFill(Color.rgb(66, 82, 148));
+                g.fillRect(0, 0, vw, vh);
+                g.setGlobalBlendMode(BlendMode.SRC_OVER);
+                for (int i = 0; i < 22; i++) {
+                    double fx = Noise.hash(i, 1, 5) * vw + Math.sin(t * .8 + i) * 6, fy = Noise.hash(i, 2, 5) * vh + Math.cos(t * .9 + i * 2) * 5;
+                    if (Math.sin(t * 3 + i * 1.7) > -.2) {
+                        g.setFill(Color.rgb(255, 246, 160));
+                        g.fillRect(Math.floor(fx), Math.floor(fy), 1, 1);
+                    }
+                }
+                for (Placed p : placed) {
+                    if (p.obj() == Obj.FIRE) {
+                        double x = p.x() - cx, y = p.y() - 8 - cy;
+                        g.setGlobalBlendMode(BlendMode.ADD);
+                        g.setFill(new RadialGradient(0, 0, x, y, 70, false, CycleMethod.NO_CYCLE,
+                                new Stop(0, Color.rgb(255, 140, 40, .55)), new Stop(1, Color.rgb(255, 140, 40, 0))));
+                        g.fillOval(x - 72, y - 72, 144, 144);
+                        g.setGlobalBlendMode(BlendMode.SRC_OVER);
+                    }
+                }
+            }
+            default -> {
+                g.setGlobalBlendMode(BlendMode.SOFT_LIGHT);
+                g.setFill(Color.rgb(255, 248, 220, .22));
+                g.fillRect(0, 0, vw, vh);
+                g.setGlobalBlendMode(BlendMode.SRC_OVER);
+            }
+        }
+        g.setFill(new RadialGradient(0, 0, vw / 2.0, vh / 2.0, Math.max(vw, vh) * .75, false, CycleMethod.NO_CYCLE,
+                new Stop(.45, Color.rgb(8, 14, 30, 0)), new Stop(1, Color.rgb(8, 14, 30, mood == Mood.NIGHT ? .5 : .34))));
+        g.fillRect(0, 0, vw, vh);
+        if (mood != Mood.NIGHT) {
+            // warm glow around fires in daylight
+            for (Placed p : placed) {
+                if (p.obj() == Obj.FIRE) {
+                    double x = p.x() - cx, y = p.y() - 8 - cy;
+                    g.setGlobalBlendMode(BlendMode.ADD);
+                    g.setFill(new RadialGradient(0, 0, x, y, 36, false, CycleMethod.NO_CYCLE,
+                            new Stop(0, Color.rgb(255, 150, 50, .22)), new Stop(1, Color.rgb(255, 150, 50, 0))));
+                    g.fillOval(x - 38, y - 38, 76, 76);
+                    g.setGlobalBlendMode(BlendMode.SRC_OVER);
+                }
+            }
+        }
+    }
+}

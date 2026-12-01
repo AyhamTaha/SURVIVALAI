@@ -11,6 +11,13 @@ public final class Camera {
     private int viewH = 1;
     private int worldW = 1;
     private int worldH = 1;
+    private int margin;
+
+    /** How far (in world pixels) the view may go past the world edge, so characters near the edge can be centered. */
+    public void setMargin(int pixels) {
+        margin = Math.max(0, pixels);
+        clamp();
+    }
 
     public void setWorld(int w, int h) {
         worldW = Math.max(1, w);
@@ -61,7 +68,7 @@ public final class Camera {
     }
 
     private void clamp() {
-        x = viewW >= worldW ? (worldW - viewW) / 2.0 : Math.max(0, Math.min(worldW - viewW, x));
-        y = viewH >= worldH ? (worldH - viewH) / 2.0 : Math.max(0, Math.min(worldH - viewH, y));
+        x = viewW >= worldW ? (worldW - viewW) / 2.0 : Math.max(-margin, Math.min(worldW - viewW + margin, x));
+        y = viewH >= worldH ? (worldH - viewH) / 2.0 : Math.max(-margin, Math.min(worldH - viewH + margin, y));
     }
 }

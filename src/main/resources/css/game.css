@@ -36,3 +36,34 @@
 .default-color0.chart-bar { -fx-bar-fill: #f2c14e; }
 .slider .track { -fx-background-color: #3b3f4a; }
 .slider .thumb { -fx-background-color: #f2c14e; }
+
+/* ---- v3 island UI: bevelled pixel panels, menu, survivor selection, results ---- */
+.game-root, .select-root { -fx-background-color: #14161c; -fx-font-family: "Consolas", "Courier New", monospace; }
+.menu-root { -fx-background-color: #0e2236; -fx-font-family: "Consolas", "Courier New", monospace; }
+.menu-shade { -fx-background-color: linear-gradient(to right, rgba(8,10,18,0.92) 0%, rgba(8,10,18,0.6) 42%, rgba(8,10,18,0.0) 80%); }
+.menu-title { -fx-text-fill: #f2c14e; -fx-font-size: 62px; -fx-font-weight: bold; -fx-line-spacing: -8; -fx-effect: dropshadow(gaussian, #6b3d12, 0, 0, 5, 5); }
+.menu-sub { -fx-text-fill: #e8e8e8; -fx-font-size: 14px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, black, 0, 0, 2, 2); }
+.menu-btn { -fx-background-color: #07080b, #7a8296, #3b4152; -fx-background-insets: 0, 2, 5; -fx-background-radius: 0; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;
+  -fx-pref-width: 330; -fx-padding: 14 20 14 20; -fx-alignment: CENTER_LEFT; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 0, 0, 4, 4); }
+.menu-btn:hover { -fx-background-color: #07080b, #fff3c0, #f0b93a; -fx-text-fill: #1b1d23; }
+.hud-card { -fx-background-color: #07080b, #4a5062, #262a35; -fx-background-insets: 0, 2, 5; -fx-padding: 10 12 10 12; -fx-spacing: 8; }
+.hud-name { -fx-text-fill: #ffffff; -fx-font-size: 15px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, black, 0, 0, 1, 1); }
+.hud-text { -fx-text-fill: #d7dbe4; -fx-font-size: 12px; -fx-font-weight: bold; }
+.hud-hint { -fx-text-fill: #e8ecf5; -fx-font-size: 11px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, black, 0, 0, 1, 1); }
+.hud-card .button, .select-root .button, .results-card .button { -fx-background-color: #07080b, #6a7288, #3a4050; -fx-background-insets: 0, 2, 4; -fx-background-radius: 0; -fx-text-fill: #fff; -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 6 10 6 10; }
+.hud-card .button:hover, .select-root .button:hover, .results-card .button:hover { -fx-background-color: #07080b, #fff3c0, #f0b93a; -fx-text-fill: #1b1d23; }
+.select-root .button.primary, .results-card .button.primary { -fx-background-color: #07080b, #fff3c0, #f0b93a; -fx-text-fill: #1b1d23; }
+.hud-card .choice-box { -fx-background-color: #07080b, #6a7288, #3a4050; -fx-background-insets: 0, 2, 4; -fx-background-radius: 0; }
+.drawer-handle { -fx-background-color: #07080b, #4a5062, #262a35; -fx-background-insets: 0, 0 0 0 2, 0 0 0 5; -fx-background-radius: 0; -fx-text-fill: #f2c14e; -fx-font-weight: bold; -fx-font-size: 12px; -fx-pref-width: 30; -fx-padding: 0; -fx-text-alignment: center; }
+.drawer-handle:hover { -fx-text-fill: white; }
+.results-overlay { -fx-background-color: rgba(6,8,14,0.62); }
+.results-card { -fx-background-color: #07080b, #4a5062, #20242e; -fx-background-insets: 0, 3, 6; -fx-padding: 28 40 28 40; }
+.results-win { -fx-text-fill: #7bd25a; -fx-font-size: 30px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, black, 0, 0, 3, 3); }
+.results-lose { -fx-text-fill: #ff8a7a; -fx-font-size: 30px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, black, 0, 0, 3, 3); }
+.results-value { -fx-text-fill: white; -fx-font-size: 26px; -fx-font-weight: bold; }
+.stat-card { -fx-background-color: #07080b, #343a49; -fx-background-insets: 0, 2; -fx-padding: 12 20 12 20; }
+.select-title { -fx-text-fill: #f2c14e; -fx-font-size: 26px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, black, 0, 0, 3, 3); }
+.select-name { -fx-text-fill: #fff; -fx-font-size: 24px; -fx-font-weight: bold; }
+.select-card { -fx-background-color: #07080b, #4a5062, #262a35; -fx-background-insets: 0, 2, 4; -fx-padding: 12; -fx-cursor: hand; }
+.select-card-on { -fx-background-color: #f2c14e, #fff3c0, #262a35; -fx-background-insets: 0, 2, 5; }
+.select-panel { -fx-background-color: #07080b, #4a5062, #1e222b; -fx-background-insets: 0, 2, 5; }

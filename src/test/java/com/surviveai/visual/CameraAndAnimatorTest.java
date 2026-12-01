@@ -25,6 +25,19 @@ class CameraAndAnimatorTest {
     }
 
     @Test
+    void marginLetsTheViewOverscrollAndCenterEdgeTargets() {
+        Camera cam = new Camera();
+        cam.setWorld(960, 576);
+        cam.setView(400, 300);
+        cam.setMargin(72);
+        cam.centerOn(0, 0);
+        assertEquals(-72, cam.x());
+        assertEquals(-72, cam.y());
+        cam.centerOn(5000, 5000);
+        assertEquals(960 - 400 + 72, cam.x());
+    }
+
+    @Test
     void cameraCentersAWorldSmallerThanTheView() {
         Camera cam = new Camera();
         cam.setWorld(300, 200);

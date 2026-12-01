@@ -1,0 +1,490 @@
+package com.surviveai.ui;
+
+import com.surviveai.level.PlayableLevel;
+import com.surviveai.metrics.BenchmarkRunner;
+import com.surviveai.metrics.ComparisonReport;
+import com.surviveai.model.Direction;
+import com.surviveai.model.Position;
+import com.surviveai.render.IslandRenderer;
+import com.surviveai.render.MiniMap;
+import com.surviveai.render.SpriteImages;
+import com.surviveai.rules.GameEngine;
+import com.surviveai.rules.GameStatus;
+import com.surviveai.rules.MoveResult;
+import com.surviveai.rules.PathPreview;
+import com.surviveai.search.GridSearchProblem;
+import com.surviveai.search.SearchAlgorithm;
+import com.surviveai.search.SearchAlgorithms;
+import com.surviveai.search.SearchResult;
+import com.surviveai.visual.Camera;
+import com.surviveai.visual.CharacterPainter;
+import com.surviveai.visual.Footprint;
+import com.surviveai.visual.GroundLayer;
+import com.surviveai.visual.MoveAnimator;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javafx.animation.AnimationTimer;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+
+/**
+ * The game screen: the island map is the focus; a HUD card, a minimap and the collapsible AI drawer sit around it.
+ * It forwards input to {@link GameEngine} (all rules live there) and only animates how the result looks.
+ */
+final class GameView extends BorderPane {
+
+    private static final double WALK_FOOT = 28;
+
+    private final Session session;
+    private final Runnable onMenu;
+    private final String stylesheet;
+
+    private PlayableLevel level;
+    private GameEngine engine;
+    private IslandRenderer renderer;
+    private MiniMap miniMap;
+    private final Camera cam = new Camera();
+    private MoveAnimator anim;
+    private final List<Footprint> prints = new ArrayList<>();
+    private Direction facing = Direction.DOWN;
+    private final Deque<Direction> held = new ArrayDeque<>();
+    private final Deque<Direction> walkQueue = new ArrayDeque<>();
+    private int zoom = 3;
+    private boolean follow = true;
+    private boolean pendingResults;
+    private boolean resultsShown;
+    private boolean footLeft;
+    private final long t0 = System.nanoTime();
+
+    private final Canvas canvas = new Canvas();
+    private final StackPane mapPane = new StackPane();
+    private final AiPanel aiPanel;
+    private final AiDrawer drawer;
+    private final Canvas portrait = new Canvas(44, 48);
+    private final Label nameLabel = new Label();
+    private final Label statLabel = new Label();
+    private final HBox segments = new HBox(2);
+    private final Label biomeLabel = new Label();
+    private final Canvas miniCanvas = new Canvas();
+    private final StackPane resultsOverlay = new StackPane();
+    private final ChoiceBox<String> levelBox = new ChoiceBox<>();
+    private final Button moodBtn = new Button();
+    private final Button zoomBtn = new Button();
+    private final AnimationTimer loop;
+    private final Map<String, Image> faces = new HashMap<>();
+
+    GameView(Session session, Runnable onMenu, String stylesheet) {
+        this.session = session;
+        this.onMenu = onMenu;
+        this.stylesheet = stylesheet;
+        getStyleClass().add("game-root");
+
+        aiPanel = new AiPanel(() -> engine, () -> { }, this::startWalk, this::compareAlgorithms);
+        drawer = new AiDrawer(aiPanel, () -> follow = true);
+
+        // top-left card
+        for (int i = 0; i < 12; i++) {
+            Rectangle r = new Rectangle(10, 12);
+            segments.getChildren().add(r);
+        }
+        nameLabel.getStyleClass().add("hud-name");
+        statLabel.getStyleClass().add("hud-text");
+        VBox info = new VBox(4, nameLabel, segments, statLabel);
+        HBox card = new HBox(10, portrait, info);
+        card.getStyleClass().add("hud-card");
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.setMouseTransparent(true);
+
+        // top-right controls
+        for (PlayableLevelName n : PlayableLevelName.of(session)) {
+            levelBox.getItems().add(n.name());
+        }
+        levelBox.getSelectionModel().select(session.level);
+        levelBox.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            if (b.intValue() >= 0 && b.intValue() != session.level) {
+                session.level = b.intValue();
+                loadLevel();
+            }
+        });
+        levelBox.setFocusTraversable(false);
+        moodBtn.setFocusTraversable(false);
+        zoomBtn.setFocusTraversable(false);
+        moodBtn.setOnAction(e -> cycleMood());
+        zoomBtn.setOnAction(e -> cycleZoom());
+        Button menuBtn = new Button("MENU");
+        menuBtn.setFocusTraversable(false);
+        menuBtn.setOnAction(e -> leave());
+        biomeLabel.getStyleClass().add("hud-text");
+        HBox controls = new HBox(8, biomeLabel, levelBox, moodBtn, zoomBtn, menuBtn);
+        controls.setAlignment(Pos.CENTER_RIGHT);
+        controls.getStyleClass().add("hud-card");
+
+        // minimap
+        StackPane mini = new StackPane(miniCanvas);
+        mini.getStyleClass().add("hud-card");
+        mini.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        mini.setOnMouseClicked(e -> {
+            double[] w = MiniMap.toWorld(e.getX() - mini.getPadding().getLeft(), e.getY() - mini.getPadding().getTop());
+            cam.centerOn(w[0], w[1]);
+            follow = false;
+        });
+        Label hint = new Label("ARROWS / WASD: MOVE    TAB: AI PANEL    Z: ZOOM    M: LIGHT    R: RESET    C: CENTER");
+        hint.getStyleClass().add("hud-hint");
+        hint.setMouseTransparent(true);
+
+        buildResultsOverlay();
+        for (Region r : new Region[] {card, controls, hint}) {
+            r.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        }
+        mapPane.setMinSize(0, 0);
+        mapPane.getChildren().addAll(canvas, card, controls, mini, hint, resultsOverlay);
+        StackPane.setAlignment(card, Pos.TOP_LEFT);
+        StackPane.setAlignment(controls, Pos.TOP_RIGHT);
+        StackPane.setAlignment(mini, Pos.BOTTOM_LEFT);
+        StackPane.setAlignment(hint, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(card, new Insets(10));
+        StackPane.setMargin(controls, new Insets(10));
+        StackPane.setMargin(mini, new Insets(10));
+        StackPane.setMargin(hint, new Insets(10));
+        canvas.widthProperty().bind(mapPane.widthProperty());
+        canvas.heightProperty().bind(mapPane.heightProperty());
+        Rectangle clip = new Rectangle();
+        clip.widthProperty().bind(mapPane.widthProperty());
+        clip.heightProperty().bind(mapPane.heightProperty());
+        mapPane.setClip(clip);
+        setCenter(mapPane);
+        setRight(drawer);
+        HBox.setHgrow(mapPane, Priority.ALWAYS);
+
+        loadLevel();
+        loop = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                tick((now - t0) / 1e9);
+            }
+        };
+        loop.start();
+    }
+
+    /** Names for the level selector. */
+    private record PlayableLevelName(String name) {
+        static List<PlayableLevelName> of(Session s) {
+            List<PlayableLevelName> l = new ArrayList<>();
+            for (PlayableLevel p : s.levels) {
+                l.add(new PlayableLevelName(p.name()));
+            }
+            return l;
+        }
+    }
+
+    private double now() {
+        return (System.nanoTime() - t0) / 1e9;
+    }
+
+    private static double cellX(Position p) {
+        return p.x() * GroundLayer.TILE + 16;
+    }
+
+    private static double cellY(Position p) {
+        return p.y() * GroundLayer.TILE + WALK_FOOT;
+    }
+
+    // ---------------------------------------------------------------- level and state
+    private void loadLevel() {
+        level = session.levels.get(session.level);
+        engine = level.newEngine();
+        renderer = new IslandRenderer(level.map(), level.terrain());
+        miniMap = new MiniMap(level.map(), level.terrain());
+        miniCanvas.setWidth(miniMap.width());
+        miniCanvas.setHeight(miniMap.height());
+        cam.setWorld(renderer.worldWidth(), renderer.worldHeight());
+        cam.setMargin(40);
+        anim = new MoveAnimator(cellX(engine.player()), cellY(engine.player()));
+        facing = Direction.DOWN;
+        prints.clear();
+        held.clear();
+        walkQueue.clear();
+        resultsOverlay.setVisible(false);
+        pendingResults = false;
+        resultsShown = false;
+        aiPanel.invalidate();
+        follow = true;
+        cam.centerOn(cellX(engine.player()), cellY(engine.player()));
+        refreshButtons();
+    }
+
+    private void reset() {
+        engine.reset();
+        anim.teleport(cellX(engine.player()), cellY(engine.player()));
+        facing = Direction.DOWN;
+        prints.clear();
+        held.clear();
+        walkQueue.clear();
+        resultsOverlay.setVisible(false);
+        pendingResults = false;
+        resultsShown = false;
+        aiPanel.invalidate();
+        follow = true;
+    }
+
+    void stop() {
+        loop.stop();
+        aiPanel.pause();
+    }
+
+    private void leave() {
+        stop();
+        onMenu.run();
+    }
+
+    private void refreshButtons() {
+        moodBtn.setText("LIGHT: " + session.mood.name());
+        zoomBtn.setText("ZOOM x" + zoom);
+    }
+
+    private void cycleMood() {
+        session.mood = session.mood.next();
+        refreshButtons();
+    }
+
+    private void cycleZoom() {
+        zoom = zoom == 3 ? 2 : zoom == 2 ? 1 : 3;
+        refreshButtons();
+    }
+
+    // ---------------------------------------------------------------- input
+    void onKey(KeyEvent e) {
+        KeyCode k = e.getCode();
+        Direction d = direction(k);
+        if (d != null) {
+            if (!held.contains(d)) {
+                held.addLast(d);
+            }
+            walkQueue.clear();
+        } else if (k == KeyCode.R) {
+            reset();
+        } else if (k == KeyCode.TAB) {
+            drawer.toggle();
+        } else if (k == KeyCode.Z) {
+            cycleZoom();
+        } else if (k == KeyCode.M) {
+            cycleMood();
+        } else if (k == KeyCode.C) {
+            follow = true;
+        } else if (k == KeyCode.ESCAPE) {
+            leave();
+        } else {
+            return;
+        }
+        e.consume();
+    }
+
+    void onKeyReleased(KeyEvent e) {
+        Direction d = direction(e.getCode());
+        if (d != null) {
+            held.remove(d);
+        }
+    }
+
+    private static Direction direction(KeyCode k) {
+        return switch (k) {
+            case UP, W -> Direction.UP;
+            case RIGHT, D -> Direction.RIGHT;
+            case DOWN, S -> Direction.DOWN;
+            case LEFT, A -> Direction.LEFT;
+            default -> null;
+        };
+    }
+
+    /** Autonomous mode: the character follows the path found by the selected algorithm, step by step. */
+    private void startWalk(List<Position> path) {
+        walkQueue.clear();
+        held.clear();
+        if (path.isEmpty() || !path.get(0).equals(engine.player())) {
+            return;
+        }
+        for (int i = 1; i < path.size(); i++) {
+            Direction d = Direction.between(path.get(i - 1), path.get(i));
+            if (d == null) {
+                break;
+            }
+            walkQueue.addLast(d);
+        }
+        follow = true;
+    }
+
+    private void step(Direction d, boolean automatic, double t) {
+        Position before = engine.player();
+        MoveResult r = engine.tryMove(d);
+        facing = d;
+        if (r != MoveResult.MOVED) {
+            walkQueue.clear();
+            return;
+        }
+        Position after = engine.player();
+        anim.moveTo(cellX(after), cellY(after), t);
+        footLeft = !footLeft;
+        prints.add(new Footprint(cellX(before) + (footLeft ? -3 : 3), cellY(before) - 1, t, footLeft));
+        if (prints.size() > 40) {
+            prints.remove(0);
+        }
+        if (!automatic) {
+            aiPanel.invalidate();
+        }
+        if (engine.status() != GameStatus.PLAYING) {
+            pendingResults = true;
+            held.clear();
+            walkQueue.clear();
+        }
+    }
+
+    // ---------------------------------------------------------------- frame
+    private void tick(double t) {
+        int w = (int) canvas.getWidth(), h = (int) canvas.getHeight();
+        if (w < 40 || h < 40) {
+            return;
+        }
+        if (engine.status() == GameStatus.PLAYING && anim.readyForNext(t)) {
+            if (!walkQueue.isEmpty()) {
+                step(walkQueue.pollFirst(), true, t);
+            } else if (!held.isEmpty()) {
+                step(held.peekLast(), false, t);
+            }
+        }
+        boolean moving = anim.moving(t);
+        if (pendingResults && !moving && !resultsShown) {
+            showResults();
+        }
+        double hx = anim.x(t), hy = anim.y(t);
+        cam.setView(Math.max(1, w / zoom), Math.max(1, h / zoom));
+        var overlay = drawer.isOpen() ? aiPanel.snapshot() : null;
+        if (follow) {
+            double fx = hx, fy = hy - 14;
+            if (overlay != null && overlay.current() != null && aiPanel.isRunning()) {
+                fx = cellX(overlay.current());     // while a search runs, watch the cell it is exploring
+                fy = cellY(overlay.current()) - 14;
+            }
+            cam.follow(fx, fy, moving ? .14 : .08);
+        }
+        boolean blink = (t % 3.4) < .12;
+        int frame = moving ? anim.walkFrame(t) : ((int) Math.floor(t / .6) & 1);
+        GraphicsContext g = canvas.getGraphicsContext2D();
+        renderer.render(g, cam, zoom, new IslandRenderer.FrameState(t, session.mood, hx, hy, facing, moving, frame, blink,
+                session.spec(), session.outfit, overlay, engine.consumedFood(), prints));
+        miniMap.draw(miniCanvas.getGraphicsContext2D(), cam, hx, hy, engine.consumedFood());
+        updateHud();
+    }
+
+    private void updateHud() {
+        nameLabel.setText(session.spec().name().toUpperCase());
+        int lit = (int) Math.round(12.0 * Math.max(0, engine.energy()) / engine.maxEnergy());
+        Color on = lit > 6 ? Color.rgb(123, 210, 90) : lit > 3 ? Color.rgb(232, 197, 58) : Color.rgb(233, 96, 74);
+        for (int i = 0; i < segments.getChildren().size(); i++) {
+            ((Rectangle) segments.getChildren().get(i)).setFill(i < lit ? on : Color.rgb(58, 63, 74));
+        }
+        statLabel.setText("ENERGY " + Math.max(0, engine.energy()) + "/" + engine.maxEnergy() + "   FOOD " + engine.foodEaten() + "   MOVES " + engine.moves());
+        Position p = engine.player();
+        biomeLabel.setText(level.terrain().ground(p.x(), p.y()).name());
+        String faceKey = session.spec().id() + ":" + session.outfit;
+        Image face = faces.computeIfAbsent(faceKey, k -> SpriteImages.of(
+                CharacterPainter.frame(session.spec(), session.outfit, Direction.DOWN, false, 0, false)));
+        GraphicsContext pg = portrait.getGraphicsContext2D();
+        pg.setImageSmoothing(false);
+        pg.setFill(Color.rgb(79, 138, 68));
+        pg.fillRect(0, 0, 44, 48);
+        pg.drawImage(face, 6, 2, 22, 24, 0, 0, 44, 48);
+    }
+
+    // ---------------------------------------------------------------- results and comparison
+    private void buildResultsOverlay() {
+        resultsOverlay.getStyleClass().add("results-overlay");
+        resultsOverlay.setVisible(false);
+    }
+
+    private void showResults() {
+        resultsShown = true;
+        boolean won = engine.status() == GameStatus.WON;
+        Label title = new Label(won ? (level.terrain().hasDock() ? "YOU REACHED THE BOAT!" : "YOU REACHED THE EXIT!") : "OUT OF ENERGY");
+        title.getStyleClass().add(won ? "results-win" : "results-lose");
+        Label sub = new Label(won ? "The island is behind you." : "Food restores energy. Try a different route.");
+        sub.getStyleClass().add("hud-text");
+        HBox stats = new HBox(14, stat("MOVES", String.valueOf(engine.moves())), stat("ENERGY LEFT", String.valueOf(Math.max(0, engine.energy()))),
+                stat("FOOD EATEN", String.valueOf(engine.foodEaten())));
+        stats.setAlignment(Pos.CENTER);
+        Button again = new Button("PLAY AGAIN");
+        again.setOnAction(e -> reset());
+        Button compare = new Button("COMPARE ALGORITHMS");
+        compare.setOnAction(e -> compareAlgorithms());
+        Button next = new Button("NEXT LEVEL");
+        next.setDisable(!won || session.level + 1 >= session.levels.size());
+        next.setOnAction(e -> { session.level++; levelBox.getSelectionModel().select(session.level); });
+        Button menu = new Button("MENU");
+        menu.setOnAction(e -> leave());
+        HBox buttons = new HBox(10, again, compare, next, menu);
+        buttons.setAlignment(Pos.CENTER);
+        VBox box = new VBox(14, title, sub, stats, buttons);
+        box.setAlignment(Pos.CENTER);
+        box.getStyleClass().add("results-card");
+        box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        for (var n : new javafx.scene.Node[] {again, compare, next, menu}) {
+            n.setFocusTraversable(false);
+        }
+        resultsOverlay.getChildren().setAll(box);
+        resultsOverlay.setVisible(true);
+    }
+
+    private static VBox stat(String label, String value) {
+        Label l = new Label(label);
+        l.getStyleClass().add("hud-text");
+        Label v = new Label(value);
+        v.getStyleClass().add("results-value");
+        VBox b = new VBox(6, l, v);
+        b.setAlignment(Pos.CENTER);
+        b.getStyleClass().add("stat-card");
+        return b;
+    }
+
+    /** Results screen: all four algorithms on the same problem, from the player's cell to the exit. */
+    private void compareAlgorithms() {
+        var map = engine.map();
+        GridSearchProblem problem = new GridSearchProblem(map, engine.player(), map.exit());
+        ComparisonReport report = new BenchmarkRunner().run(problem, SearchAlgorithms.all());
+        Map<String, String> checks = new HashMap<>();
+        for (SearchAlgorithm algo : SearchAlgorithms.all()) {
+            SearchResult<Position> r = algo.search(problem);
+            if (!r.found()) {
+                checks.put(algo.name(), "no path");
+                continue;
+            }
+            PathPreview p = engine.preview(r.path());
+            checks.put(algo.name(), switch (p.status()) {
+                case WON -> "survives, " + p.energyLeft() + " energy left";
+                case LOST -> "runs out after " + p.movesMade() + " moves";
+                case PLAYING -> "-";
+            });
+        }
+        Position s = engine.player(), e = map.exit();
+        ResultsWindow.show(level.name() + ": from (" + s.x() + ", " + s.y() + ") to (" + e.x() + ", " + e.y() + ")   energy "
+                + engine.energy() + " / " + engine.maxEnergy(), report, checks, stylesheet);
+    }
+}

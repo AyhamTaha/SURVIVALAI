@@ -188,6 +188,11 @@ public final class AiPanel extends VBox {
         invalidate();
     }
 
+    /** True while the search replay is running automatically. */
+    public boolean isRunning() {
+        return running;
+    }
+
     /** Current replay state for the renderer, or null if nothing has been run yet. */
     public PlaybackSnapshot<Position> snapshot() {
         return playback == null ? null : playback.snapshot();
