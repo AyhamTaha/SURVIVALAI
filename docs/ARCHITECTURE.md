@@ -14,6 +14,9 @@ Package root: `com.surviveai`. Dependency direction: `ui/render/playback` → `r
 | `render` | Canvas `GridRenderer`, sprites, color theme |
 | `ui` | `Launcher`, `App`, views, controllers |
 
+## Levels and metrics (Milestone 8)
+`level/Level`, `Levels` (map resource + `GameRules`), `metrics/BenchmarkRunner` → `ComparisonReport` of `AlgorithmStats`, `metrics/BenchmarkCli`, `search/SearchAlgorithms`. All pure Java. `ui/ResultsWindow` only displays a report; `ui/App` owns the level selector and creates the report. Benchmarks run with recording off so timing is not distorted.
+
 ## Rules layer (Milestone 7)
 `rules/GameRules` (numbers), `GameEngine` (state: player, moves, energy, eaten food, status; `tryMove`, `reset`, `copy`, `preview(path)`), `GameStatus` (PLAYING, WON, LOST), `PathPreview`. Pure Java and deterministic. The engine is the single source of truth for energy and food; the renderer receives `consumedFood()` as a read-only set and the UI never computes rules.
 

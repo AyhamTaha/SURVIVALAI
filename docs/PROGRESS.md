@@ -73,4 +73,14 @@ Done and verified:
 
 Limitations: search still ignores energy (plans minimum moves); only level 1; food values not yet configurable from the UI; the "wasted moves" loss was tested by keyboard, not for every edge case in the UI (edge cases are unit-tested).
 
-Next: Milestone 8 — algorithm comparison and metrics (benchmark runner with warm-up and median timing, results screen, additional open maps).
+## Milestone 8 — Algorithm comparison and metrics (2026-12-01) — complete
+Done and verified:
+- `metrics/`: `BenchmarkRunner` (warm-up runs discarded, median of measured runs, recording off), `AlgorithmStats`, `ComparisonReport` (extra moves vs shortest, text table), `BenchmarkCli` (all levels from the command line). `search/SearchAlgorithms.all()` gives the four algorithms in fixed order.
+- `level/`: `Level` (map + energy rules) and `Levels` (3 levels). New open maps `level2.txt` (22x12, seed 26) and `level3.txt` (30x16, seed 16) — backlog #9 done. Energy rules per level calibrated so the shortest path survives and DFS's long path does not (tests).
+- UI: level selector in the top bar; AI panel button **Compare all algorithms** opens the results window (`ui/ResultsWindow`): table (path found, path length, extra moves, cells expanded, median time, shortest guaranteed, energy check per algorithm) + bar charts of cells expanded and path length + the timing method note.
+- Tests: 129 total, all pass (`.\mvnw.cmd test`, BUILD SUCCESS). New: 6 `BenchmarkRunnerTest` (median, validation, counts equal direct searches, extra moves, unreachable goal, table text), 3 `LevelsTest`.
+- Real benchmark output recorded in `docs/AI_ALGORITHMS.md`. Verified in the running game with screenshots: Level 3 selected, A* run (235 / 235 cells, 40 moves, survives with 16 left), results window opened with the table and charts (BFS 325 cells, DFS 114 moves and runs out after 76, Greedy 48 moves, A* 235 cells; numbers equal the CLI counts).
+
+Limitations: timings are microseconds and noisy (documented, not hidden); the benchmark runs on the UI thread (fast on these maps, would need a background task on very large maps); levels 2 and 3 are generated test-bed maps, not final art; level 1-3 are the only levels; the results window has no export button.
+
+Next: Milestone 9 — UI polish, assets, character selection (final pixel-art look per the approved design proposal, starting with an asset spec and one-character vertical slice for your review).

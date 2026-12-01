@@ -5,15 +5,13 @@ import com.surviveai.playback.PlaybackSnapshot;
 import com.surviveai.playback.SearchPlayback;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.PathPreview;
-import com.surviveai.search.AStarSearch;
-import com.surviveai.search.BreadthFirstSearch;
-import com.surviveai.search.DepthFirstSearch;
-import com.surviveai.search.GreedyBestFirstSearch;
 import com.surviveai.search.GridSearchProblem;
 import com.surviveai.search.SearchAlgorithm;
+import com.surviveai.search.SearchAlgorithms;
 import com.surviveai.search.SearchResult;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.animation.AnimationTimer;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
@@ -34,8 +32,7 @@ import javafx.scene.paint.Color;
  */
 public final class AiPanel extends VBox {
 
-    private static final List<SearchAlgorithm> ALGORITHMS = List.of(
-            new BreadthFirstSearch(), new DepthFirstSearch(), new GreedyBestFirstSearch(), new AStarSearch());
+    private static final List<SearchAlgorithm> ALGORITHMS = SearchAlgorithms.all();
 
     private static final List<String> DESCRIPTIONS = List.of(
             "Expands the oldest cell first (FIFO queue), layer by layer. Always finds a shortest path.",
@@ -45,9 +42,10 @@ public final class AiPanel extends VBox {
 
     private static final int TIMING_RUNS = 5;
 
-    private final GameEngine engine;
+    private final Supplier<GameEngine> engines;
     private final Runnable onChange;
     private final Consumer<List<Position>> onWalk;
+    private final Runnable onCompare;
 
     private final ChoiceBox<String> algoBox = new ChoiceBox<>();
     private final Label description = new Label();
@@ -57,6 +55,7 @@ public final class AiPanel extends VBox {
     private final Button backButton = new Button("Back");
     private final Button resetButton = new Button("Reset");
     private final Button walkButton = new Button("Walk path");
+    private final Button compareButton = new Button("Compare all algorithms");
     private final Slider speed = new Slider(1, 60, 10);
     private final Label expandedValue = new Label("-");
     private final Label frontierValue = new Label("-");
@@ -96,10 +95,16 @@ public final class AiPanel extends VBox {
         }
     };
 
-    public AiPanel(GameEngine engine, Runnable onChange, Consumer<List<Position>> onWalk) {
-        this.engine = engine;
+    /**
+     * @param engines   supplies the CURRENT game (it changes when another level is chosen)
+     * @param onCompare opens the comparison window for the current position
+     */
+    public AiPanel(Supplier<GameEngine> engines, Runnable onChange, Consumer<List<Position>> onWalk,
+                   Runnable onCompare) {
+        this.engines = engines;
         this.onChange = onChange;
         this.onWalk = onWalk;
+        this.onCompare = onCompare;
 
         getStyleClass().add("ai-panel");
         setPrefWidth(270);
@@ -151,6 +156,11 @@ public final class AiPanel extends VBox {
             }
         });
         walkButton.setMaxWidth(Double.MAX_VALUE);
+        compareButton.setMaxWidth(Double.MAX_VALUE);
+        compareButton.setOnAction(e -> {
+            pause();
+            onCompare.run();
+        });
 
         GridPane metrics = new GridPane();
         metrics.setHgap(10);
@@ -170,8 +180,9 @@ public final class AiPanel extends VBox {
         status.setWrapText(true);
 
         getChildren().addAll(heading, algoBox, description, guarantee, controls, speedLabel, speed,
-                walkButton, metrics, status, legend());
-        for (var n : new javafx.scene.Node[] {algoBox, runButton, stepButton, backButton, resetButton, walkButton, speed}) {
+                walkButton, metrics, status, legend(), compareButton);
+        for (var n : new javafx.scene.Node[] {algoBox, runButton, stepButton, backButton, resetButton, walkButton,
+                compareButton, speed}) {
             n.setFocusTraversable(false); // keep keyboard focus on the game so arrows/WASD keep working
         }
         invalidate();
@@ -220,6 +231,7 @@ public final class AiPanel extends VBox {
             return;
         }
         SearchAlgorithm algo = ALGORITHMS.get(algoBox.getSelectionModel().getSelectedIndex());
+        GameEngine engine = engines.get();
         GridSearchProblem problem = new GridSearchProblem(engine.map(), engine.player(), engine.map().exit());
         result = algo.search(problem, true); // recorded run, used for the replay
         bestNanos = Long.MAX_VALUE;           // separate runs without recording, for an honest time
@@ -268,6 +280,7 @@ public final class AiPanel extends VBox {
      * The search itself ignores energy (it finds a path, not a survivable plan).
      */
     private String energyCheck() {
+        GameEngine engine = engines.get();
         if (!result.path().get(0).equals(engine.player())) {
             return "-";
         }

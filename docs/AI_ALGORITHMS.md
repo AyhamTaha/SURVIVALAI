@@ -47,6 +47,32 @@ Both: time O(V+E), space O(V) on a grid (V cells, E ≤ 4V). BFS frontier can ho
 ### Real numbers observed on level 1 (one run each, 20x13 map, Manhattan start→exit = 26)
 BFS: path 40 moves, 94 nodes expanded. DFS: path 40 moves, 46 nodes expanded. Level 1 is nearly a perfect maze (essentially one route), so it does **not** show DFS being non-optimal; DFS only expands fewer nodes here by luck of neighbor order. Open/loopy maps are needed for a meaningful comparison (see IMPROVEMENT_BACKLOG #9). Timing benchmarks are not reported yet (Milestone 8).
 
+## Benchmark results (Milestone 8) — real measurements
+Produced by `java -cp target/classes com.surviveai.metrics.BenchmarkCli` (Java 21.0.13, Windows 11, 4 processors) on 2026-12-01. Same problem (map start → exit) for all four algorithms, recording off, median of 31 runs after 10 discarded warm-up runs. **Path and expanded counts are exact and repeatable; times are single-run-session microsecond measurements and vary from run to run (they differed by about 2x between the CLI run below and the in-game results window), so use them only as indicative.**
+
+| Level | Algo | Path | Extra moves | Cells expanded | Median time | Shortest guaranteed |
+|---|---|---|---|---|---|---|
+| 1 Maze 20x13 | BFS | 40 | +0 | 94 | 438 us | yes |
+| | DFS | 40 | +0 | 46 | 143 us | no |
+| | Greedy | 40 | +0 | 68 | 202 us | no |
+| | A* | 40 | +0 | 86 | 210 us | yes |
+| 2 Open field 22x12 | BFS | 28 | +0 | 149 | 286 us | yes |
+| | DFS | 62 | +34 | 72 | 171 us | no |
+| | Greedy | 30 | +2 | 31 | 114 us | no |
+| | A* | 28 | +0 | 105 | 236 us | yes |
+| 3 Wide field 30x16 | BFS | 40 | +0 | 325 | 393 us | yes |
+| | DFS | 114 | +74 | 129 | 207 us | no |
+| | Greedy | 48 | +8 | 55 | 100 us | no |
+| | A* | 40 | +0 | 235 | 256 us | yes |
+
+What this shows (and what it does not):
+- BFS and A* always return the shortest path (extra moves +0 everywhere). A* expands fewer cells than BFS on the open levels (105 vs 149, 235 vs 325) because the heuristic steers it toward the exit; on the corridor maze the saving is small (86 vs 94).
+- DFS expands few cells but its path can be far from shortest (+34 and +74 moves): it is complete, not optimal.
+- Greedy expands the fewest cells on open levels but is not guaranteed shortest (+2, +8).
+- Do not over-read the times: microseconds, one machine, JIT/GC noise. The cell counts are the reliable comparison.
+- Levels 2 and 3 were generated with a seeded random generator (seeds 26 and 16, wall densities 22% and 18%) and selected because the algorithms visibly differ; level 1 is hand-designed. Both are plain text maps in `src/main/resources/maps/`.
+- In-game energy check (Level 3, energy 46/60): BFS and A* survive with 16 left, Greedy survives with 18 left (its longer path passes more food), DFS runs out of energy after 76 moves. Shortest path is not automatically the best survival path (see the state-space section below).
+
 ## Energy and food vs. the search (state-space explanation — Milestone 7)
 **What is implemented:** the four algorithms plan on the *position only*. State = (x, y); there are 110 walkable cells on level 1. The planner minimises number of moves and knows nothing about energy or food. The game rules (`GameEngine`) then apply energy drain and food pickup while the character follows the path, and `GameEngine.preview(path)` predicts the outcome ("survives, E left at exit" / "runs out after k moves"). This is *ordinary shortest-path search*, not resource-aware planning.
 

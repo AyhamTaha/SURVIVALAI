@@ -1,6 +1,9 @@
 package com.surviveai.ui;
 
-import com.surviveai.map.MapLoader;
+import com.surviveai.level.Level;
+import com.surviveai.level.Levels;
+import com.surviveai.metrics.BenchmarkRunner;
+import com.surviveai.metrics.ComparisonReport;
 import com.surviveai.model.Direction;
 import com.surviveai.model.GameMap;
 import com.surviveai.model.Position;
@@ -9,13 +12,21 @@ import com.surviveai.render.GridRenderer;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.GameStatus;
 import com.surviveai.rules.MoveResult;
+import com.surviveai.rules.PathPreview;
+import com.surviveai.search.GridSearchProblem;
+import com.surviveai.search.SearchAlgorithm;
+import com.surviveai.search.SearchAlgorithms;
+import com.surviveai.search.SearchResult;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ToggleButton;
@@ -42,6 +53,8 @@ public class App extends Application {
     private static final double WALK_STEP_MILLIS = 110;
 
     private GameEngine engine;
+    private Level level;
+    private String stylesheet;
     private Canvas canvas;
     private Pane holder;
     private Label status;
@@ -54,11 +67,19 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) {
-        GameMap map = MapLoader.loadResource("/maps/level1.txt");
-        engine = new GameEngine(map);
+        stylesheet = getClass().getResource("/css/game.css").toExternalForm();
+        level = Levels.all().get(0);
+        engine = level.newEngine();
 
-        Label title = new Label(TITLE + "  -  Level 1");
+        Label title = new Label(TITLE);
         title.getStyleClass().add("title");
+        ChoiceBox<String> levelBox = new ChoiceBox<>();
+        for (Level l : Levels.all()) {
+            levelBox.getItems().add(l.name());
+        }
+        levelBox.getSelectionModel().select(0);
+        levelBox.setFocusTraversable(false);
+        levelBox.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> chooseLevel(b.intValue()));
         aiToggle = new ToggleButton("AI panel (Tab)");
         aiToggle.setSelected(true);
         aiToggle.setFocusTraversable(false);
@@ -73,7 +94,7 @@ public class App extends Application {
         energyText.getStyleClass().add("hint");
         foodText = new Label();
         foodText.getStyleClass().add("hint");
-        HBox top = new HBox(12, title, spacer, energyLabel, energyBar, energyText, foodText, aiToggle);
+        HBox top = new HBox(12, title, levelBox, spacer, energyLabel, energyBar, energyText, foodText, aiToggle);
         top.getStyleClass().add("top-bar");
         top.setPadding(new Insets(8, 16, 8, 16));
         top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
@@ -88,7 +109,7 @@ public class App extends Application {
         holder.widthProperty().addListener((o, a, b) -> redraw());
         holder.heightProperty().addListener((o, a, b) -> redraw());
 
-        aiPanel = new AiPanel(engine, this::redraw, this::startWalk);
+        aiPanel = new AiPanel(() -> engine, this::redraw, this::startWalk, this::compareAlgorithms);
 
         BorderPane root = new BorderPane();
         root.getStyleClass().add("root-pane");
@@ -98,7 +119,7 @@ public class App extends Application {
         root.setBottom(status);
 
         Scene scene = new Scene(root, 1240, 720);
-        scene.getStylesheets().add(getClass().getResource("/css/game.css").toExternalForm());
+        scene.getStylesheets().add(stylesheet);
         scene.setOnKeyPressed(this::onKey);
 
         stage.setTitle(TITLE);
@@ -133,6 +154,39 @@ public class App extends Application {
         }
         e.consume();
         redraw();
+    }
+
+    private void chooseLevel(int index) {
+        stopWalk();
+        level = Levels.all().get(index);
+        engine = level.newEngine();
+        aiPanel.invalidate();
+        redraw();
+    }
+
+    /** Results screen: all four algorithms on the same problem, from the player's cell to the exit. */
+    private void compareAlgorithms() {
+        GameMap map = engine.map();
+        GridSearchProblem problem = new GridSearchProblem(map, engine.player(), map.exit());
+        ComparisonReport report = new BenchmarkRunner().run(problem, SearchAlgorithms.all());
+        Map<String, String> checks = new HashMap<>();
+        for (SearchAlgorithm algo : SearchAlgorithms.all()) {
+            SearchResult<Position> r = algo.search(problem);
+            if (!r.found()) {
+                checks.put(algo.name(), "no path");
+                continue;
+            }
+            PathPreview p = engine.preview(r.path());
+            checks.put(algo.name(), switch (p.status()) {
+                case WON -> "survives, " + p.energyLeft() + " energy left";
+                case LOST -> "runs out after " + p.movesMade() + " moves";
+                case PLAYING -> "-";
+            });
+        }
+        Position s = engine.player();
+        Position e = map.exit();
+        ResultsWindow.show(level.name() + ": from (" + s.x() + ", " + s.y() + ") to (" + e.x() + ", " + e.y() + ")"
+                + "   energy " + engine.energy() + " / " + engine.maxEnergy(), report, checks, stylesheet);
     }
 
     private void setPanelVisible(boolean visible) {
