@@ -49,4 +49,18 @@ Done and verified:
 
 Limitations: no timing benchmark yet (Milestone 8); algorithms not yet connected to UI; level 1 does not separate the algorithms (backlog #9); inconsistent heuristics are not exercised beyond the zero heuristic.
 
-Next: Milestone 6 — first the **visual design proposal for your approval**, then search visualization and playback controls (run/pause/step/reset).
+## Design proposal (2026-12-01)
+`docs/DESIGN_PROPOSAL.md` written and presented with an interactive mockup. Owner approved: art direction A (top-down pixel art, survival island), stylised pixel heroes, character sprites kept out of git. AI visualization panel requirement recorded (backlog #10).
+
+## Milestone 6 — Search visualization and AI panel (2026-12-01) — complete
+Done and verified:
+- `playback/SearchPlayback` (pure Java): replays a recorded search one expansion at a time — `step`, `stepBack`, `reset`, `seek`, read-only `PlaybackSnapshot` (explored, frontier, current, final path, counts). `Direction.between(a, b)` added.
+- `render/GridRenderer`: overlay for explored (amber tint), frontier (cyan dots), final path (white line with dark outline), current cell (magenta ring); `ColorTheme` constants. Prototype look otherwise unchanged.
+- `ui/AiPanel` + `ui/App`: optional panel (Tab or the toggle button) with algorithm selector, plain-language description, "shortest path guaranteed: yes/no", Run/Pause, Back, Step, Reset, speed slider (1-60 cells/s), live metrics (cells expanded k/total, frontier size, path length, search time), status line, legend, and **Walk path** (character follows the found path through `GameEngine`). Plans from the player's current cell; moving or resetting invalidates the plan. Styling in `resources/css/game.css`.
+- No change to `search/`, `rules/`, `map/`, `model/` apart from `Direction.between`.
+- Tests: 107 total, all pass (`.\mvnw.cmd test`, BUILD SUCCESS). New: 13 playback tests (hand-trace, step back, seek, reset, not-found, blocked start, recorded steps required, replay agrees with result for all four algorithms), 2 direction tests.
+- Manual check in the running game with real mouse input and screenshots: BFS mid-run (39 / 94 cells, frontier 3, current ring) and finished (94 / 94, path 40 moves); A* finished (86 / 86, 40 moves); DFS finished (46 / 46, 40 moves, "shortest guaranteed: no"); Walk path moved the character along the path (Moves: 32 at capture). Numbers equal the headless runs from Milestone 5.
+
+Limitations: search time shown is the best of 5 unrecorded runs (indicative; rigorous benchmark in Milestone 8); the frontier is shown as a set (a cell queued twice shows once); Back/Walk-path-complete/Tab-hide were not separately screenshotted (Back is covered by unit tests); level 1 is a corridor maze so algorithms look alike (backlog #9); the window must stay un-minimized for the walk animation to progress.
+
+Next: Milestone 7 — food, energy, win/lose rules (explaining state-space implications before any resource-aware planning).

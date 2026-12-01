@@ -15,6 +15,16 @@ public enum Direction {
         this.dy = dy;
     }
 
+    /** Direction of the single step from a to b, or null if they are not orthogonally adjacent. */
+    public static Direction between(Position a, Position b) {
+        for (Direction d : values()) {
+            if (a.move(d).equals(b)) {
+                return d;
+            }
+        }
+        return null;
+    }
+
     public int dx() {
         return dx;
     }

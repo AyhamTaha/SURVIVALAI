@@ -18,4 +18,12 @@ public final class ColorTheme {
     public static final Color PLAYER_OUTLINE = Color.web("#0b3d3a");
     public static final Color EXIT = Color.web("#f2c14e");
     public static final Color TEXT = Color.web("#e8e8e8");
+
+    // AI visualization overlay (see docs/UI_UX_GUIDELINES.md)
+    public static final Color EXPLORED = Color.web("#f2c14e", 0.45);
+    public static final Color EXPLORED_EDGE = Color.web("#f2c14e", 0.9);
+    public static final Color FRONTIER = Color.web("#4fc3f7");
+    public static final Color CURRENT = Color.web("#ff4fd8");
+    public static final Color PATH = Color.web("#ffffff");
+    public static final Color PATH_OUTLINE = Color.web("#1b1d23");
 }

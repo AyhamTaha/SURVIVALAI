@@ -12,7 +12,7 @@
 | M3 | Player movement and collision (manual mode) | Done |
 | M4 | BFS + DFS + tests | Done |
 | M5 | Greedy + A* + heuristic tests | Done |
-| M6 | Search visualization and playback controls (incl. optional in-game AI panel, see DESIGN_PROPOSAL §6–7) | Pending — design approved 2026-12-01, next to build |
+| M6 | Search visualization and playback controls (incl. optional in-game AI panel, see DESIGN_PROPOSAL §6–7) | Done |
 | M7 | Food, energy, win/lose rules | Pending |
 | M8 | Comparison and metrics screen | Pending |
 | M9 | UI polish, assets, character selection | Pending |
