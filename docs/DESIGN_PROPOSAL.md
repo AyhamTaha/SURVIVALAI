@@ -1,6 +1,12 @@
 # Design Proposal — SURVIVE: AI final look (DRAFT for owner approval)
 
-Status: **proposal only — nothing in this document is implemented.** The current grid view stays until the owner approves.
+Status: **owner decisions received 2026-12-01 (see "Approved decisions"); nothing in this document is implemented yet.** The current grid view stays until the visual build starts.
+
+## Approved decisions (owner, 2026-12-01)
+1. **Art direction A approved:** top-down pixel art, survival-island theme, 32x32 tiles.
+2. **Characters:** stylised pixel heroes with likeness cues (hair, facial hair, signature clothing), not photographic faces.
+3. **Character sprites are kept out of git** (git-ignored like the photos; the repo is public). Consequence: the game must run without them — the code ships with original placeholder characters and loads the real sprite sheets from `src/main/resources/sprites/characters/` only if present. Tiles, UI art and fonts (non-personal) may be committed.
+4. **Still open / default:** no AI image-generation tool is connected or used; pixel art is hand-made/programmatic unless the owner approves a tool later. The in-game AI panel (section 6–7) is approved in principle and scheduled for Milestone 6; its exact layout can be tuned during implementation.
 
 ## 1. Concept
 Working title **SURVIVE: AI**. Four friends are stranded in a wild, overgrown island; each run they must cross the terrain, grab food to keep their energy up, and reach the extraction point (boat/shelter) before they run out of energy. In AI mode the "brain" (BFS, DFS, Greedy, A*) plans the route, and the player can watch it think.

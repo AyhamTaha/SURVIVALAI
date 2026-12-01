@@ -21,3 +21,7 @@ Thumbs.db
 
 # Private team photos (public repo) - never commit
 assets/team-originals/
+
+# Character sprites derived from team photos (public repo) - owner decision 2026-12-01
+src/main/resources/sprites/characters/
+assets/character-sprites/
