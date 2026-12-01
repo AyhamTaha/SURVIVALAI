@@ -83,6 +83,9 @@ Done and verified:
 
 Limitations: timings are microseconds and noisy (documented, not hidden); the benchmark runs on the UI thread (fast on these maps, would need a background task on very large maps); levels 2 and 3 are generated test-bed maps, not final art; level 1-3 are the only levels; the results window has no export button.
 
+## Visual concepts v3 (2026-12-01) — delivered, awaiting owner approval
+Owner approved the pixel-art direction but asked for higher quality: refined characters (Ayham redesigned, Mustafa's beard almost invisible, Luay and Rawad kept, more natural proportions), a richer varied island, and the AI panel on the side, collapsible. Delivered concept pages (`concepts/`, git-ignored) and `docs/VISUAL_CONCEPTS.md` (feedback table, implementation review, recommended plan, decisions). The concept's search playback mirrors the Java algorithms and energy rules. **No game code changed**; the 145 tests are unchanged. Full art implementation is blocked on the owner's approval.
+
 ## Owner feedback on Milestone 9 part 1 (2026-12-01) — slice rejected as too simple; concept phase
 The owner wants a much richer, immersive pixel-art survival look and four individually recognisable characters. Production art is **paused**; concept pages were produced instead (`docs/VISUAL_CONCEPTS.md`: environment with HUD and AI drawer, four characters, menu / character select / results). Nothing from the concepts is implemented in the game; implementation waits for owner approval. Existing logic, algorithms and the 145 tests are unchanged.
 
