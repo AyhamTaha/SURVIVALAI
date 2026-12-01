@@ -125,3 +125,6 @@ Done and verified:
 - Privacy check: no photos, `.character` files, concepts or screenshots tracked in git.
 
 Not done / limitations: no automated UI tests (manual screenshots only); push to GitHub needs the owner's credentials; the Compare window, DFS/Greedy visualisation and Ayham's likeness against the photo were not re-reviewed after the v3 UI; unused prototype classes remain.
+
+## Final visual pass (2026-12-01)
+Checked in the running game: Level 3 with DFS (129 / 129 cells, 114 moves, "runs out after 76 moves", final path drawn), Compare window (BFS 325 cells / DFS 129 / Greedy 55 / A* 235; paths 40 / 114 / 48 / 40; energy results match the benchmark table), menu, collapsed/open AI drawer, Ayham's four-direction sprite against his reference photo (short dark textured hair, brown eyes, full beard around mouth and jaw, beige shirt; likeness is stylised, limited by sprite size). Fix: Compare table no longer shows a stray empty row. Known visual limits: tall tree crowns can cover the hero when he stands directly behind them; side-view faces are small. Suite re-run: BUILD SUCCESS.

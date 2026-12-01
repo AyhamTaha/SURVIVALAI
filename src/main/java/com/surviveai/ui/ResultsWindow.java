@@ -39,9 +39,9 @@ final class ResultsWindow {
 
         TableView<AlgorithmStats> table = new TableView<>();
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPrefHeight(190);
+        table.setPrefHeight(176);
         table.setFixedCellSize(34);
-        table.setMinHeight(190);
+        table.setMinHeight(176);
         table.getColumns().add(column("Algorithm", 90, AlgorithmStats::name));
         table.getColumns().add(column("Path found", 80, s -> s.found() ? "yes" : "no"));
         table.getColumns().add(column("Path length", 90, s -> s.found() ? String.valueOf(s.pathLength()) : "-"));
