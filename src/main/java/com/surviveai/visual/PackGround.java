@@ -58,11 +58,11 @@ public final class PackGround {
             case HIGHLAND -> floor(c, 12, 15, px, py);
             case DIRT -> {
                 floor(c, 0, 12, px, py);
-                auto(c, PackFile.FLOOR, 0, 7, t, x, y, g -> g == Ground.DIRT);
+                auto(c, PackFile.FLOOR, 0, 7, 0, 12, t, x, y, g -> g == Ground.DIRT);
             }
             case SWAMP -> {
                 floor(c, 0, 12, px, py);
-                auto(c, PackFile.FLOOR, 0, 7, t, x, y, g -> g == Ground.SWAMP || g == Ground.WATER || g == Ground.DIRT);
+                auto(c, PackFile.FLOOR, 0, 7, 0, 12, t, x, y, g -> g == Ground.SWAMP || g == Ground.DIRT);
                 moss(c, x, y);
             }
             case WATER -> water(c, t, x, y, frame);
@@ -80,7 +80,7 @@ public final class PackGround {
             }
         }
         floor(c, 0, beach ? 5 : 12, px, py);
-        auto(c, PackFile.WATER, 0, beach ? 0 : 6, t, x, y, g -> g == Ground.WATER);
+        auto(c, PackFile.WATER, 0, beach ? 0 : 6, 0, beach ? 5 : 12, t, x, y, g -> g == Ground.WATER);
         double r = Noise.hash(x, y, 91);
         if (r < .45) {
             // a short glint that drifts sideways and fades through the four frames
@@ -108,13 +108,57 @@ public final class PackGround {
         TileBlit.tile(c, PackFile.FLOOR, tx, ty, 1, 1, px, py);
     }
 
-    /** The map edge counts as "same terrain", so shores do not appear along the border. */
-    private static void auto(PixelCanvas c, PackFile sheet, int ox, int oy, TerrainMap t, int x, int y, Predicate<Ground> same) {
-        boolean l = !t.inBounds(x - 1, y) || same.test(t.ground(x - 1, y));
-        boolean r = !t.inBounds(x + 1, y) || same.test(t.ground(x + 1, y));
-        boolean u = !t.inBounds(x, y - 1) || same.test(t.ground(x, y - 1));
-        boolean d = !t.inBounds(x, y + 1) || same.test(t.ground(x, y + 1));
+    /**
+     * Picks the block tile that fits the four neighbours, then turns any inner corner. The map edge counts as
+     * "same terrain", so shores do not appear along the border.
+     *
+     * @param baseX floor tile under the block, used to build the inner corners
+     */
+    private static void auto(PixelCanvas c, PackFile sheet, int ox, int oy, int baseX, int baseY, TerrainMap t,
+                             int x, int y, Predicate<Ground> same) {
+        boolean l = same(t, x - 1, y, same), r = same(t, x + 1, y, same);
+        boolean u = same(t, x, y - 1, same), d = same(t, x, y + 1, same);
         TileBlit.tile(c, sheet, ox + Autotile.col(l, r), oy + Autotile.row(u, d), 1, 1, x * S, y * S);
+        for (int sy = -1; sy <= 1; sy += 2) {
+            for (int sx = -1; sx <= 1; sx += 2) {
+                if ((sx < 0 ? l : r) && (sy < 0 ? u : d) && !same(t, x + sx, y + sy, same)) {
+                    innerCorner(c, sheet, ox, oy, baseX, baseY, x * S, y * S, sx, sy);
+                }
+            }
+        }
+    }
+
+    private static boolean same(TerrainMap t, int x, int y, Predicate<Ground> same) {
+        return !t.inBounds(x, y) || same.test(t.ground(x, y));
+    }
+
+    /**
+     * The block has no tile for "all sides alike, one diagonal different", which would leave a square notch. So the
+     * shore is bent into a quarter circle: each pixel near that corner takes the colour the block's straight top
+     * edge has at the same depth.
+     */
+    private static void innerCorner(PixelCanvas c, PackFile sheet, int ox, int oy, int baseX, int baseY,
+                                    int px, int py, int sx, int sy) {
+        PixelCanvas edge = new PixelCanvas(S, S), full = new PixelCanvas(S, S);
+        floor(edge, baseX, baseY, 0, 0);
+        floor(full, baseX, baseY, 0, 0);
+        TileBlit.tile(edge, sheet, ox + Autotile.col(true, true), oy + Autotile.row(false, true), 1, 1, 0, 0);
+        TileBlit.tile(full, sheet, ox + Autotile.col(true, true), oy + Autotile.row(true, true), 1, 1, 0, 0);
+        int column = S / 2, depth = 0;
+        for (int k = 0; k < S / 2; k++) {
+            if (edge.get(column, k) != full.get(column, k)) {
+                depth = k + 1;
+            }
+        }
+        int cornerX = sx < 0 ? 0 : S - 1, cornerY = sy < 0 ? 0 : S - 1;
+        for (int y = 0; y < S; y++) {
+            for (int x = 0; x < S; x++) {
+                int distance = (int) Math.hypot(x - cornerX, y - cornerY);
+                if (distance < depth) {
+                    c.px(px + x, py + y, edge.get(column, distance));
+                }
+            }
+        }
     }
 
     /** Grass creeping a few uneven pixels into sand, forest into meadow: no straight borders between grounds. */
@@ -135,7 +179,7 @@ public final class PackGround {
                 color = GRASS_EDGE;
             } else if (here == Ground.MEADOW && n == Ground.FOREST) {
                 color = FOREST_EDGE;
-            } else if (here == Ground.HIGHLAND && (n == Ground.MEADOW || n == Ground.FOREST)) {
+            } else if (here == Ground.HIGHLAND && (n == Ground.MEADOW || n == Ground.FOREST || n == Ground.SWAMP || n == Ground.DIRT)) {
                 color = GRASS_EDGE;
             } else {
                 continue;
