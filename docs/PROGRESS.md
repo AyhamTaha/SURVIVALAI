@@ -166,3 +166,9 @@ Off-screen harness (simulated time, not a human at the keyboard), AI Agent with 
 
 An exhaustive search over all move sequences (throwaway tool) found a winning route on Levels 2, 3 and 4
 (32, 40 and 22 moves), so Level 2 with the monster is winnable by hand but very tight: it is off by default there.
+
+## Adventure upgrade — effects and weather (2026-12-03)
+Footstep dust, sparkles on food and a star flash when it is eaten, flickering campfire light with sparks, fog on Level 2,
+rain on Level 3, a glowing path with a running spark, a red glow around the monster at night. The frontier, path and
+current cell are now drawn above light and weather. Drawing only. Checked in off-screen pictures (fog, rain, night,
+night + rain): path and frontier stay readable. Not checked: smoothness on screen during real play.

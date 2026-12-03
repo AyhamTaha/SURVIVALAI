@@ -28,6 +28,7 @@ import com.surviveai.visual.Footprint;
 import com.surviveai.visual.GroundLayer;
 import com.surviveai.visual.MoveAnimator;
 import com.surviveai.visual.PortraitPainter;
+import com.surviveai.visual.Weather;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -256,6 +257,7 @@ final class GameView extends BorderPane {
                 : null;
         calmMonster();
         renderer = new IslandRenderer(level.map(), level.terrain());
+        renderer.setWeather(Weather.forLevel(session.level));
         miniMap = new MiniMap(level.map(), level.terrain());
         miniCanvas.setWidth(miniMap.width());
         miniCanvas.setHeight(miniMap.height());
@@ -277,6 +279,7 @@ final class GameView extends BorderPane {
 
     private void reset() {
         engine.reset();
+        renderer.foodEaten(null, 0);
         if (enemy != null) {
             enemy.reset();
         }
@@ -480,6 +483,7 @@ final class GameView extends BorderPane {
 
     private void step(Direction d, boolean automatic, double t) {
         Position before = engine.player();
+        int food = engine.foodEaten();
         MoveResult r = engine.tryMove(d);
         facing = d;
         if (r != MoveResult.MOVED) {
@@ -492,6 +496,9 @@ final class GameView extends BorderPane {
         hint = null;
         Position after = engine.player();
         anim.moveTo(cellX(after), cellY(after), t);
+        if (engine.foodEaten() > food) {
+            renderer.foodEaten(after, t);
+        }
         footLeft = !footLeft;
         prints.add(new Footprint(cellX(before) + (footLeft ? -3 : 3), cellY(before) - 1, t, footLeft));
         if (prints.size() > 40) {

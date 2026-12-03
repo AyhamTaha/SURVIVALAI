@@ -17,6 +17,7 @@ import com.surviveai.visual.PackGround;
 import com.surviveai.visual.PackObjects;
 import com.surviveai.visual.Sprite;
 import com.surviveai.visual.TerrainMap;
+import com.surviveai.visual.Weather;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -89,6 +90,20 @@ public final class IslandRenderer {
     private final List<Position> flowers = new ArrayList<>();
     private final Map<String, Img> cache = new HashMap<>();
     private final List<Placed> placed = new ArrayList<>();
+
+    private Weather weather = Weather.CLEAR;
+    private Position eatenCell;
+    private double eatenAt;
+
+    public void setWeather(Weather weather) {
+        this.weather = weather;
+    }
+
+    /** Remembers that food was just eaten, so a flash of stars can be drawn there for a moment. */
+    public void foodEaten(Position cell, double time) {
+        eatenCell = cell;
+        eatenAt = time;
+    }
 
     public IslandRenderer(GameMap map, TerrainMap terrain) {
         this.map = map;
@@ -183,6 +198,10 @@ public final class IslandRenderer {
             g.setGlobalAlpha(1);
         }
 
+        if (weather != Weather.RAIN) {
+            Effects.dust(g, t, st.footprints(), cx, cy);
+        }
+
         // AI underlay: explored cells and frontier
         PlaybackSnapshot<Position> ov = st.overlay();
         Color wave = ColorTheme.wave(st.algorithm());
@@ -198,17 +217,6 @@ public final class IslandRenderer {
                 g.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3);
             }
             g.setLineDashes();
-            for (Position p : ov.frontier()) {
-                double x = p.x() * T + 16 - cx, y = p.y() * T + 16 - cy;
-                if (x < -8 || y < -8 || x > vw + 8 || y > vh + 8) continue;
-                double r = 3 + (Math.sin(t * 4 + p.x() * 3 + p.y()) > .3 ? 1 : 0);
-                g.setFill(wave.darker().darker());
-                g.fillOval(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4);
-                g.setFill(wave);
-                g.fillOval(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2);
-                g.setFill(Color.WHITE);
-                g.fillOval(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2);
-            }
         }
 
         // y-sorted objects, dock, boat, flag, hero
@@ -222,6 +230,7 @@ public final class IslandRenderer {
                 list.add(new Entry(p.y(), () -> {
                     shadow(g, p.x() - cx, p.y() - cy, 26);
                     draw(g, img("food", PackObjects::food), p.x(), p.y() + Math.sin(t * 2.5 + p.x()) * 1.2, cx, cy);
+                    Effects.twinkle(g, t, p.x() - cx, p.y() - cy, p.cell().x() * 7 + p.cell().y());
                 }));
                 continue;
             }
@@ -275,8 +284,41 @@ public final class IslandRenderer {
 
         ambient(g, t, cx, cy, vw, vh, st.mood());
 
-        // AI path and current cell on top so they stay readable
+        lighting(g, t, vw, vh, st.mood(), cx, cy);
+        if (weather == Weather.RAIN) {
+            Effects.rain(g, t, vw, vh);
+        } else if (weather == Weather.FOG) {
+            Effects.fog(g, t, vw, vh, cx, cy, worldW, worldH);
+        }
+        for (Placed p : placed) {
+            if (p.obj() == Obj.FIRE) {
+                Effects.campfire(g, t, p.x() - cx, p.y() - 8 - cy, st.mood() == Mood.NIGHT);
+            }
+        }
+        if (eatenCell != null) {
+            Effects.burst(g, t - eatenAt, eatenCell.x() * T + 16 - cx, eatenCell.y() * T + 28 - cy);
+        }
+
+        // the search on top of light and weather, so it stays readable at night, in rain and in fog
         if (ov != null) {
+            if (st.mood() == Mood.NIGHT || weather != Weather.CLEAR) {
+                g.setLineWidth(1);
+                g.setStroke(wave.deriveColor(0, 1, 1, .65));
+                for (Position p : ov.explored()) {
+                    g.strokeRect(p.x() * T - cx + 1.5, p.y() * T - cy + 1.5, T - 3, T - 3);
+                }
+            }
+            for (Position p : ov.frontier()) {
+                double x = p.x() * T + 16 - cx, y = p.y() * T + 16 - cy;
+                if (x < -8 || y < -8 || x > vw + 8 || y > vh + 8) continue;
+                double r = 3 + (Math.sin(t * 4 + p.x() * 3 + p.y()) > .3 ? 1 : 0);
+                g.setFill(wave.darker().darker());
+                g.fillOval(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4);
+                g.setFill(wave);
+                g.fillOval(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2);
+                g.setFill(Color.WHITE);
+                g.fillOval(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2);
+            }
             List<Position> path = ov.path();
             if (path.size() > 1) {
                 double[] xs = new double[path.size()], ys = new double[path.size()];
@@ -286,15 +328,7 @@ public final class IslandRenderer {
                 }
                 g.setLineCap(StrokeLineCap.ROUND);
                 g.setLineJoin(StrokeLineJoin.ROUND);
-                g.setStroke(Color.rgb(20, 20, 30, .8));
-                g.setLineWidth(7);
-                g.strokePolyline(xs, ys, xs.length);
-                g.setStroke(Color.rgb(255, 246, 214));
-                g.setLineWidth(3);
-                g.setLineDashes(6, 4);
-                g.setLineDashOffset(-t * 14);
-                g.strokePolyline(xs, ys, xs.length);
-                g.setLineDashes();
+                Effects.path(g, t, xs, ys, wave);
             }
             if (ov.current() != null) {
                 double x = ov.current().x() * T + 16 - cx, y = ov.current().y() * T + 16 - cy, r = 11 + Math.sin(t * 5);
@@ -303,8 +337,10 @@ public final class IslandRenderer {
                 g.strokeOval(x - r, y - r, 2 * r, 2 * r);
             }
         }
-        lighting(g, t, vw, vh, st.mood(), cx, cy);
         if (foe != null) {
+            if (st.mood() == Mood.NIGHT) {
+                Effects.menace(g, t, foe.x() - cx, foe.y() - 14 - cy);
+            }
             danger(g, t, foe.zone(), cx, cy);
             if (foe.hitAge() < FLASH) {
                 g.setFill(Color.rgb(230, 30, 50, .45 * (1 - foe.hitAge() / FLASH)));
@@ -482,16 +518,6 @@ public final class IslandRenderer {
                         g.fillRect(Math.floor(fx), Math.floor(fy), 1, 1);
                     }
                 }
-                for (Placed p : placed) {
-                    if (p.obj() == Obj.FIRE) {
-                        double x = p.x() - cx, y = p.y() - 8 - cy;
-                        g.setGlobalBlendMode(BlendMode.ADD);
-                        g.setFill(new RadialGradient(0, 0, x, y, 70, false, CycleMethod.NO_CYCLE,
-                                new Stop(0, Color.rgb(255, 140, 40, .55)), new Stop(1, Color.rgb(255, 140, 40, 0))));
-                        g.fillOval(x - 72, y - 72, 144, 144);
-                        g.setGlobalBlendMode(BlendMode.SRC_OVER);
-                    }
-                }
             }
             default -> {
                 g.setGlobalBlendMode(BlendMode.SOFT_LIGHT);
@@ -503,18 +529,5 @@ public final class IslandRenderer {
         g.setFill(new RadialGradient(0, 0, vw / 2.0, vh / 2.0, Math.max(vw, vh) * .75, false, CycleMethod.NO_CYCLE,
                 new Stop(.45, Color.rgb(8, 14, 30, 0)), new Stop(1, Color.rgb(8, 14, 30, mood == Mood.NIGHT ? .5 : .34))));
         g.fillRect(0, 0, vw, vh);
-        if (mood != Mood.NIGHT) {
-            // warm glow around fires in daylight
-            for (Placed p : placed) {
-                if (p.obj() == Obj.FIRE) {
-                    double x = p.x() - cx, y = p.y() - 8 - cy;
-                    g.setGlobalBlendMode(BlendMode.ADD);
-                    g.setFill(new RadialGradient(0, 0, x, y, 36, false, CycleMethod.NO_CYCLE,
-                            new Stop(0, Color.rgb(255, 150, 50, .22)), new Stop(1, Color.rgb(255, 150, 50, 0))));
-                    g.fillOval(x - 38, y - 38, 76, 76);
-                    g.setGlobalBlendMode(BlendMode.SRC_OVER);
-                }
-            }
-        }
     }
 }
