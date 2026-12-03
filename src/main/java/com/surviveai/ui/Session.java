@@ -24,6 +24,7 @@ public final class Session {
     public int level;
     public Mode mode = Mode.PLAY;
     public Mood mood = Mood.GOLDEN;
+    final Sounds sounds = new Sounds();
 
     /** The player's monster on/off choice per level; levels without a choice use the default. */
     private final Map<Integer, Boolean> enemyChoice = new HashMap<>();

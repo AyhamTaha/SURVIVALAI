@@ -97,10 +97,13 @@ final class MainMenuView extends StackPane {
         return r;
     }
 
-    private static Button menuButton(String text, Runnable action) {
+    private Button menuButton(String text, Runnable action) {
         Button b = new Button(text);
         b.getStyleClass().add("menu-btn");
-        b.setOnAction(e -> action.run());
+        b.setOnAction(e -> {
+            session.sounds.play(Sounds.Cue.CLICK);
+            action.run();
+        });
         b.setFocusTraversable(false);
         return b;
     }

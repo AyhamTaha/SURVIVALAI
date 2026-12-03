@@ -172,3 +172,9 @@ Footstep dust, sparkles on food and a star flash when it is eaten, flickering ca
 rain on Level 3, a glowing path with a running spark, a red glow around the monster at night. The frontier, path and
 current cell are now drawn above light and weather. Drawing only. Checked in off-screen pictures (fog, rain, night,
 night + rain): path and frontier stay readable. Not checked: smoothness on screen during real play.
+
+## Adventure upgrade — sound (2026-12-03)
+Footstep, food, search, hit, win, lose and click effects; looping waves, or rain on Level 3; `N` mutes. Adds the
+official `org.openjfx:javafx-media` dependency; nine WAV files from the CC0 pack. A missing file or audio device means
+silence. Checked: all nine files load and start in the JavaFX media engine (at volume zero). Not checked: how it
+actually sounds — that needs the owner's ears. The pack's music is OGG, which JavaFX cannot play, so there is no music.

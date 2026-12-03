@@ -163,14 +163,24 @@ final class GameView extends BorderPane {
         zoomBtn.setFocusTraversable(false);
         enemyBtn.setFocusTraversable(false);
         enemyBtn.setOnAction(e -> {
+            session.sounds.play(Sounds.Cue.CLICK);
             session.toggleEnemy();
             loadLevel();               // the monster joins or leaves a fresh game
         });
-        moodBtn.setOnAction(e -> cycleMood());
-        zoomBtn.setOnAction(e -> cycleZoom());
+        moodBtn.setOnAction(e -> {
+            session.sounds.play(Sounds.Cue.CLICK);
+            cycleMood();
+        });
+        zoomBtn.setOnAction(e -> {
+            session.sounds.play(Sounds.Cue.CLICK);
+            cycleZoom();
+        });
         Button menuBtn = new Button("MENU");
         menuBtn.setFocusTraversable(false);
-        menuBtn.setOnAction(e -> leave());
+        menuBtn.setOnAction(e -> {
+            session.sounds.play(Sounds.Cue.CLICK);
+            leave();
+        });
         biomeLabel.getStyleClass().add("hud-text");
         HBox controls = new HBox(8, biomeLabel, levelBox, enemyBtn, moodBtn, zoomBtn, menuBtn);
         controls.setAlignment(Pos.CENTER_RIGHT);
@@ -186,7 +196,7 @@ final class GameView extends BorderPane {
             follow = false;
         });
         Label keys = new Label("1 BFS   2 DFS   3 GREEDY   4 A*   H: HINT" + (robot ? "" : "   ENTER: WALK THE PATH")
-                + "\nARROWS/WASD: MOVE  TAB: PANEL  Z: ZOOM  M: LIGHT  R: RESET  C: CENTER");
+                + "\nARROWS/WASD: MOVE  TAB: PANEL  Z: ZOOM  M: LIGHT  R: RESET  C: CENTER  N: SOUND");
         keys.getStyleClass().add("hud-hint");
         keys.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
         keys.setMouseTransparent(true);
@@ -258,6 +268,7 @@ final class GameView extends BorderPane {
         calmMonster();
         renderer = new IslandRenderer(level.map(), level.terrain());
         renderer.setWeather(Weather.forLevel(session.level));
+        session.sounds.ambient(Weather.forLevel(session.level) == Weather.RAIN);
         miniMap = new MiniMap(level.map(), level.terrain());
         miniCanvas.setWidth(miniMap.width());
         miniCanvas.setHeight(miniMap.height());
@@ -347,6 +358,8 @@ final class GameView extends BorderPane {
             if (engine.status() == GameStatus.PLAYING && agent.enter()) {
                 startWalk(planned);
             }
+        } else if (k == KeyCode.N) {
+            say(session.sounds.toggleMute() ? "Sound off." : "Sound on.", now());
         } else if (k == KeyCode.H) {
             showHint();
         } else if (k == KeyCode.R) {
@@ -400,6 +413,7 @@ final class GameView extends BorderPane {
             drawer.toggle();
         }
         follow = true;
+        session.sounds.play(Sounds.Cue.SEARCH);
         aiPanel.runAlgorithm(index);
     }
 
@@ -498,6 +512,9 @@ final class GameView extends BorderPane {
         anim.moveTo(cellX(after), cellY(after), t);
         if (engine.foodEaten() > food) {
             renderer.foodEaten(after, t);
+            session.sounds.play(Sounds.Cue.FOOD);
+        } else {
+            session.sounds.play(Sounds.Cue.STEP);
         }
         footLeft = !footLeft;
         prints.add(new Footprint(cellX(before) + (footLeft ? -3 : 3), cellY(before) - 1, t, footLeft));
@@ -514,6 +531,7 @@ final class GameView extends BorderPane {
         }
         if (event == EnemyController.Event.HIT) {
             hitAt = t;
+            session.sounds.play(Sounds.Cue.HIT);
             if (!automatic) {
                 say("The monster hit you! -" + EnemyController.DAMAGE + " energy.", t);
             }
@@ -639,6 +657,7 @@ final class GameView extends BorderPane {
     private void showResults() {
         resultsShown = true;
         boolean won = engine.status() == GameStatus.WON;
+        session.sounds.play(won ? Sounds.Cue.WIN : Sounds.Cue.LOSE);
         Canvas title = PackText.headline(won ? (robot ? "THE AGENT ESCAPED!" : level.terrain().hasDock() ? "YOU REACHED THE BOAT!" : "YOU REACHED THE EXIT!") : "OUT OF ENERGY",
                 28, won ? Color.rgb(123, 210, 90) : Color.rgb(255, 138, 122));
         int shortest = session.shortestMoves();

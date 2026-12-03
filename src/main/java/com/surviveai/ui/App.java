@@ -31,6 +31,8 @@ public class App extends Application {
         scene.setOnKeyPressed(e -> {
             if (game != null) {
                 game.onKey(e);
+            } else if (e.getCode() == javafx.scene.input.KeyCode.N) {
+                session.sounds.toggleMute();
             }
         });
         // A filter (not a handler) so a focused control can never swallow a key release and leave the hero walking.
@@ -57,6 +59,7 @@ public class App extends Application {
         if (menu != null) { menu.stop(); menu = null; }
         if (select != null) { select.stop(); select = null; }
         if (game != null) { game.stop(); game = null; }
+        session.sounds.stopAll();    // no loop survives a screen change; the next screen starts its own
         scene.setRoot(root);
     }
 
@@ -64,12 +67,14 @@ public class App extends Application {
         swap(new StackPane());
         menu = new MainMenuView(session, this::showSelect, this::showGame, stage::close);
         scene.setRoot(menu);
+        session.sounds.ambient(false);
     }
 
     private void showSelect() {
         swap(new StackPane());
         select = new CharacterSelectView(session, this::showMenu, this::showGame);
         scene.setRoot(select);
+        session.sounds.ambient(false);
     }
 
     private void showGame() {
