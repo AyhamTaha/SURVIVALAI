@@ -59,7 +59,8 @@ public final class CharacterSpecs {
                 color(p, "brow", d.browColor()),
                 Boolean.parseBoolean(p.getProperty("straightBrows", "false")), Boolean.parseBoolean(p.getProperty("uniBrow", "false")),
                 Boolean.parseBoolean(p.getProperty("bigEars", "false")), Boolean.parseBoolean(p.getProperty("smile", "false")),
-                Boolean.parseBoolean(p.getProperty("smirk", "false")), outfits);
+                Boolean.parseBoolean(p.getProperty("smirk", "false")), outfits,
+                Boolean.parseBoolean(p.getProperty("narrowEyes", "false")), Boolean.parseBoolean(p.getProperty("longNose", "false")));
     }
 
     private static int color(Properties p, String key, int fallback) {

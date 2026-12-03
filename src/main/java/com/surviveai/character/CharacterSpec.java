@@ -13,13 +13,23 @@ import java.util.List;
 public record CharacterSpec(String id, String name, int skin, int hair, int hairHighlight, int beard, int eye,
                             double headWidth, double jaw, int torsoWidth, HairStyle hairStyle, BeardStyle beardStyle,
                             int browColor, boolean straightBrows, boolean uniBrow, boolean bigEars,
-                            boolean smile, boolean smirk, List<OutfitType> outfits) {
+                            boolean smile, boolean smirk, List<OutfitType> outfits,
+                            boolean narrowEyes, boolean longNose) {
 
     public CharacterSpec {
         if (outfits == null || outfits.isEmpty()) {
             throw new IllegalArgumentException("a character needs at least one outfit");
         }
         outfits = List.copyOf(outfits);
+    }
+
+    /** A character with ordinary eyes and nose. */
+    public CharacterSpec(String id, String name, int skin, int hair, int hairHighlight, int beard, int eye,
+                         double headWidth, double jaw, int torsoWidth, HairStyle hairStyle, BeardStyle beardStyle,
+                         int browColor, boolean straightBrows, boolean uniBrow, boolean bigEars,
+                         boolean smile, boolean smirk, List<OutfitType> outfits) {
+        this(id, name, skin, hair, hairHighlight, beard, eye, headWidth, jaw, torsoWidth, hairStyle, beardStyle,
+                browColor, straightBrows, uniBrow, bigEars, smile, smirk, outfits, false, false);
     }
 
     public OutfitType outfit(int index) {
