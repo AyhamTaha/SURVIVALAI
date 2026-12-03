@@ -131,3 +131,20 @@ Checked in the running game: Level 3 with DFS (129 / 129 cells, 114 moves, "runs
 
 ## Final audit (2026-12-01)
 Full suite: 174 run, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS). In the running game: BFS L1 (94 cells, 40 moves, survives 0 left); A* L1 (86 / 40); A* L2 (105 / 28, survives 4 left); DFS L3 (129 / 114, runs out after 76); Greedy L4 (21 / 20 moves); A* L4 (27 / 20 moves) then Walk path to the boat -> win card (energy 26 -> 6); Compare window (all four on L3); Step / Back; manual WASD/arrows movement with energy drain; food pickup (+10, capped at max); out-of-energy card; tree fade. Bug fixed: movement keys could stay "held" if the key release was swallowed by a focused control or lost on focus change (hero kept walking); release is now handled by a scene event filter and cleared on focus loss. Not verified individually in the panel: BFS/DFS/Greedy on L2, DFS/Greedy on L1, BFS/Greedy/A* on L3 and BFS/DFS on L4 (the compare window and CLI benchmark cover the L3 counts; the others rely on the same tested search classes).
+
+## Adventure upgrade — AI Agent and hero assist (2026-12-03)
+Menu: PLAY (your hero; 1-4 search, ENTER walks, H hint) and AI AGENT (robot searches, then walks itself), with a
+narrated speech bubble and log. Also fixed: NEXT LEVEL on the results card did not load the next level.
+
+Checked with an off-screen JavaFX harness (real views, simulated time and key events; not a human at the keyboard).
+AI Agent, every level and algorithm (result of walking the found path with the level's energy rules):
+
+| Level | BFS | DFS | Greedy | A* |
+|---|---|---|---|---|
+| 1 | 40 moves, won | 40, won | 40, won | 40, won |
+| 2 | 28, won | 62-move path, out of energy after 32 | 30, won | 28, won |
+| 3 | 40, won | 114-move path, out of energy after 76 | 48, won | 40, won |
+| 4 | 20, won | 64-move path, out of energy after 36 | 20, won | 20, won |
+
+Play mode: H marks the next cell for 2.5 s; a finished search waits for ENTER; a move key, R or a level change stops
+the walk; algorithm, hint and ENTER keys do nothing after the game is over.

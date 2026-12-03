@@ -26,4 +26,15 @@ public final class ColorTheme {
     public static final Color CURRENT = Color.web("#ff4fd8");
     public static final Color PATH = Color.web("#ffffff");
     public static final Color PATH_OUTLINE = Color.web("#1b1d23");
+
+    /** The colour of each algorithm's search wave, in the order BFS, DFS, Greedy, A*; gold if unknown. */
+    public static javafx.scene.paint.Color wave(int algorithm) {
+        return switch (algorithm) {
+            case 0 -> javafx.scene.paint.Color.rgb(64, 156, 255);
+            case 1 -> javafx.scene.paint.Color.rgb(184, 108, 255);
+            case 2 -> javafx.scene.paint.Color.rgb(255, 140, 36);
+            case 3 -> javafx.scene.paint.Color.rgb(38, 240, 170);
+            default -> javafx.scene.paint.Color.rgb(255, 205, 90);
+        };
+    }
 }

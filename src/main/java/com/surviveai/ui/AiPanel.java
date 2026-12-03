@@ -2,7 +2,9 @@ package com.surviveai.ui;
 
 import com.surviveai.model.Position;
 import com.surviveai.playback.PlaybackSnapshot;
+import com.surviveai.playback.SearchNarrator;
 import com.surviveai.playback.SearchPlayback;
+import com.surviveai.render.ColorTheme;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.PathPreview;
 import com.surviveai.search.GridSearchProblem;
@@ -63,6 +65,13 @@ public final class AiPanel extends VBox {
     private final Label timeValue = new Label("-");
     private final Label energyValue = new Label("-");
     private final Label status = new Label("Press Run or Step to watch the search.");
+    private final VBox log = new VBox(4);
+    private final Region exploredIcon = swatch();
+    private final Region frontierIcon = new Region();
+    private SearchNarrator narrator;
+    private String narration = "";
+    private Consumer<SearchResult<Position>> onFinished = r -> { };
+    private boolean reported;
 
     private SearchResult<Position> result;
     private SearchPlayback<Position> playback;
@@ -179,13 +188,36 @@ public final class AiPanel extends VBox {
         status.getStyleClass().add("ai-status");
         status.setWrapText(true);
 
+        frontierIcon.setMinSize(14, 14);
+        frontierIcon.setPrefSize(14, 14);
         getChildren().addAll(heading, algoBox, description, guarantee, controls, speedLabel, speed,
-                walkButton, metrics, status, legend(), compareButton);
+                walkButton, metrics, status, legend(), compareButton, logBox());
         for (var n : new javafx.scene.Node[] {algoBox, runButton, stepButton, backButton, resetButton, walkButton,
                 compareButton, speed}) {
             n.setFocusTraversable(false); // keep keyboard focus on the game so arrows/WASD keep working
         }
         invalidate();
+    }
+
+    /** Chooses algorithm 0..3 and starts replaying its search from the player's cell. */
+    public void runAlgorithm(int index) {
+        invalidate();
+        algoBox.getSelectionModel().select(index);
+        toggleRun();
+    }
+
+    /** Called once each time a replay reaches its end. */
+    public void setListener(Consumer<SearchResult<Position>> onFinished) {
+        this.onFinished = onFinished;
+    }
+
+    /** What the search is doing right now, in words; empty when nothing is being replayed. */
+    public String narration() {
+        return narration;
+    }
+
+    public int algorithm() {
+        return algoBox.getSelectionModel().getSelectedIndex();
     }
 
     /** True while the search replay is running automatically. */
@@ -203,6 +235,10 @@ public final class AiPanel extends VBox {
         pause();
         playback = null;
         result = null;
+        narrator = null;
+        narration = "";
+        reported = false;
+        log.getChildren().clear();
         refresh();
     }
 
@@ -244,6 +280,8 @@ public final class AiPanel extends VBox {
             bestNanos = Math.min(bestNanos, algo.search(problem, false).elapsedNanos());
         }
         playback = new SearchPlayback<>(result);
+        narrator = new SearchNarrator(result, problem, algo.name());
+        reported = false;
     }
 
     private void refresh() {
@@ -277,7 +315,49 @@ public final class AiPanel extends VBox {
         }
         boolean finishedFound = playback != null && playback.isFinished() && result.found();
         walkButton.setDisable(!finishedFound);
+        explain();
         onChange.run();
+        if (playback != null && playback.isFinished() && !reported) {
+            reported = true;
+            onFinished.accept(result);
+        }
+    }
+
+    private void explain() {
+        javafx.scene.paint.Color wave = ColorTheme.wave(algorithm());
+        exploredIcon.setStyle("-fx-background-color: " + toCss(wave.darker()) + "; -fx-border-color: " + toCss(wave) + ";");
+        frontierIcon.setStyle("-fx-background-color: white; -fx-background-radius: 7; -fx-border-radius: 7; -fx-border-width: 3; -fx-border-color: " + toCss(wave) + ";");
+        if (playback == null) {
+            return;
+        }
+        int at = playback.isFinished() ? playback.total() + 1 : playback.position();
+        String line = narrator.narrate(at, playback.snapshot().frontier().size());
+        if (line.equals(narration)) {
+            return;
+        }
+        narration = line;
+        Label entry = new Label(line);
+        entry.getStyleClass().add("ai-muted");
+        entry.setWrapText(true);
+        entry.setMinHeight(Region.USE_PREF_SIZE);
+        log.getChildren().add(0, entry);
+        if (log.getChildren().size() > 8) {
+            log.getChildren().remove(8);
+        }
+    }
+
+    /** The newest explanation is on top; older lines run off the bottom of the panel. */
+    private Region logBox() {
+        javafx.scene.layout.Pane pane = new javafx.scene.layout.Pane(log);
+        log.prefWidthProperty().bind(pane.widthProperty());
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.widthProperty().bind(pane.widthProperty());
+        clip.heightProperty().bind(pane.heightProperty());
+        pane.setClip(clip);
+        pane.setMinHeight(0);
+        pane.setPrefHeight(0);
+        VBox.setVgrow(pane, Priority.ALWAYS);
+        return pane;
     }
 
     /**
@@ -310,11 +390,11 @@ public final class AiPanel extends VBox {
         grid.add(value, 1, row);
     }
 
-    private static VBox legend() {
+    private VBox legend() {
         VBox box = new VBox(4);
         box.getChildren().addAll(
-                legendRow(swatch(), "explored"),
-                legendRow(dot(Color.web("#4fc3f7"), null), "frontier (waiting)"),
+                legendRow(exploredIcon, "explored"),
+                legendRow(frontierIcon, "frontier (waiting)"),
                 legendRow(dot(Color.TRANSPARENT, Color.web("#ff4fd8")), "current cell"),
                 legendRow(dot(Color.WHITE, null), "final path"));
         return box;
@@ -332,7 +412,6 @@ public final class AiPanel extends VBox {
         Region holder = new Region();
         holder.setMinSize(14, 14);
         holder.setPrefSize(14, 14);
-        holder.setStyle("-fx-background-color: rgba(242,193,78,0.45); -fx-border-color: #f2c14e;");
         return holder;
     }
 

@@ -53,8 +53,14 @@ final class MainMenuView extends StackPane {
         this.title = title;
         Label sub = new Label("FIND THE WAY OFF THE ISLAND.\nWATCH THE ALGORITHMS THINK.");
         sub.getStyleClass().add("menu-sub");
-        Button start = menuButton("START ADVENTURE", onStart);
-        Button quick = menuButton("QUICK PLAY", onQuick);
+        Button start = menuButton("PLAY", () -> {
+            session.mode = Session.Mode.PLAY;
+            onStart.run();
+        });
+        Button quick = menuButton("AI AGENT", () -> {
+            session.mode = Session.Mode.AGENT;
+            onQuick.run();
+        });
         Button quit = menuButton("QUIT", onQuit);
         Label team = new Label("BFS  -  DFS  -  GREEDY BEST-FIRST  -  A*");
         team.getStyleClass().add("hud-hint");

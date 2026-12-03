@@ -12,11 +12,15 @@ import java.util.List;
 /** What the player has chosen so far; shared by the menu, the survivor screen and the game. */
 public final class Session {
 
+    /** PLAY: you steer your hero. AGENT: a robot steers itself with the algorithm you pick. */
+    public enum Mode { PLAY, AGENT }
+
     public final List<CharacterSpec> characters = CharacterSpecs.available();
     public final List<PlayableLevel> levels = PlayableLevels.all();
     public int character;
     public int outfit;
     public int level;
+    public Mode mode = Mode.PLAY;
     public Mood mood = Mood.GOLDEN;
 
     public Session() {

@@ -47,7 +47,20 @@ public final class IslandRenderer {
     /** Everything that changes from frame to frame. */
     public record FrameState(double time, Mood mood, double heroX, double heroY, Direction facing, boolean walking,
                              int frame, boolean blink, CharacterSpec spec, int outfit,
-                             PlaybackSnapshot<Position> overlay, Set<Position> consumed, List<Footprint> footprints) {}
+                             PlaybackSnapshot<Position> overlay, Set<Position> consumed, List<Footprint> footprints,
+                             Actor actor, String speech, Position hint, int algorithm) {
+
+        /** A plain frame: a hero, nothing said, no hint, no particular algorithm. */
+        public FrameState(double time, Mood mood, double heroX, double heroY, Direction facing, boolean walking,
+                          int frame, boolean blink, CharacterSpec spec, int outfit,
+                          PlaybackSnapshot<Position> overlay, Set<Position> consumed, List<Footprint> footprints) {
+            this(time, mood, heroX, heroY, facing, walking, frame, blink, spec, outfit, overlay, consumed, footprints,
+                    Actor.HERO, null, null, -1);
+        }
+    }
+
+    /** Who is walking on the island. */
+    public enum Actor { HERO, ROBOT }
 
     private record Img(Image image, int ax, int ay) {}
 
@@ -155,15 +168,16 @@ public final class IslandRenderer {
 
         // AI underlay: explored cells and frontier
         PlaybackSnapshot<Position> ov = st.overlay();
+        Color wave = ColorTheme.wave(st.algorithm());
         if (ov != null) {
             g.setLineWidth(1);
             g.setLineDashes(2, 2);
             for (Position p : ov.explored()) {
                 double x = p.x() * T - cx, y = p.y() * T - cy;
                 if (x < -T || y < -T || x > vw || y > vh) continue;
-                g.setFill(Color.rgb(255, 205, 90, .22));
+                g.setFill(wave.deriveColor(0, 1, .62, .46));
                 g.fillRect(x + 1, y + 1, T - 2, T - 2);
-                g.setStroke(Color.rgb(255, 220, 120, .85));
+                g.setStroke(wave);
                 g.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3);
             }
             g.setLineDashes();
@@ -171,10 +185,12 @@ public final class IslandRenderer {
                 double x = p.x() * T + 16 - cx, y = p.y() * T + 16 - cy;
                 if (x < -8 || y < -8 || x > vw + 8 || y > vh + 8) continue;
                 double r = 3 + (Math.sin(t * 4 + p.x() * 3 + p.y()) > .3 ? 1 : 0);
-                g.setFill(Color.rgb(20, 40, 60, .75));
+                g.setFill(wave.darker().darker());
+                g.fillOval(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4);
+                g.setFill(wave);
                 g.fillOval(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2);
-                g.setFill(Color.rgb(88, 208, 255));
-                g.fillOval(x - r, y - r, 2 * r, 2 * r);
+                g.setFill(Color.WHITE);
+                g.fillOval(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2);
             }
         }
 
@@ -221,12 +237,16 @@ public final class IslandRenderer {
         } else {
             list.add(new Entry(ey + 12, () -> draw(g, img("flag:" + flagFrame, () -> PackObjects.flag(flagFrame)), ex - 4, ey + 12, cx, cy)));
         }
-        String heroKey = "hero:" + st.spec().id() + ":" + st.outfit() + ":" + st.facing() + ":" + st.walking() + ":" + st.frame() + ":" + st.blink();
+        boolean robot = st.actor() == Actor.ROBOT;
+        String heroKey = robot ? "robot:" + st.facing() + ":" + st.walking() + ":" + st.frame()
+                : "hero:" + st.spec().id() + ":" + st.outfit() + ":" + st.facing() + ":" + st.walking() + ":" + st.frame() + ":" + st.blink();
         list.add(new Entry(st.heroY(), () -> {
-            Img shadowless = img(heroKey, () -> CharacterPainter.frame(st.spec(), st.outfit(), st.facing(), st.walking(), st.frame(), st.blink()));
+            Img actor = img(heroKey, () -> robot ? RobotSprites.frame(st.facing(), st.walking(), st.frame())
+                    : CharacterPainter.frame(st.spec(), st.outfit(), st.facing(), st.walking(), st.frame(), st.blink()));
             g.setFill(Color.rgb(14, 26, 14, .28));
             g.fillOval(Math.round(st.heroX() - cx - 10), Math.round(st.heroY() - cy - 3), 20, 6);
-            draw(g, shadowless, st.heroX(), st.heroY(), cx, cy);
+            double hover = robot && !st.walking() ? Math.round(Math.sin(t * 3)) : 0;
+            draw(g, actor, st.heroX(), st.heroY() + hover, cx, cy);
         }));
         list.sort((a, b) -> Double.compare(a.y(), b.y()));
         for (Entry e : list) {
@@ -264,7 +284,62 @@ public final class IslandRenderer {
             }
         }
         lighting(g, t, vw, vh, st.mood(), cx, cy);
+        if (st.hint() != null) {
+            hint(g, t, st.hint().x() * T - cx, st.hint().y() * T - cy);
+        }
         g.restore();
+        if (st.speech() != null && !st.speech().isEmpty()) {
+            double head = st.actor() == Actor.ROBOT ? 36 : 54;
+            bubble(g, st.speech(), (st.heroX() - cx) * zoom, (st.heroY() - cy - head) * zoom, (st.heroY() - cy) * zoom,
+                    vw * zoom, vh * zoom, wave);
+        }
+    }
+
+    /** A pulsing marker on the next cell worth stepping to. */
+    private static void hint(GraphicsContext g, double t, double x, double y) {
+        double grow = 2 + Math.sin(t * 8) * 2;
+        g.setFill(Color.rgb(255, 236, 90, .45));
+        g.fillRect(x + 2, y + 2, T - 4, T - 4);
+        g.setStroke(Color.rgb(60, 40, 0));
+        g.setLineWidth(4);
+        g.strokeRect(x - grow + 2, y - grow + 2, T + 2 * grow - 4, T + 2 * grow - 4);
+        g.setStroke(Color.rgb(255, 236, 90));
+        g.setLineWidth(2);
+        g.strokeRect(x - grow + 2, y - grow + 2, T + 2 * grow - 4, T + 2 * grow - 4);
+    }
+
+    /** Speech bubble in screen pixels (sharp text), kept inside the view and below the top HUD. */
+    private static void bubble(GraphicsContext g, String speech, double ax, double ay, double feet, double width, double height,
+                               Color accent) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : speech.split(" ")) {
+            if (line.length() > 0 && line.length() + word.length() + 1 > 38) {
+                lines.add(line.toString());
+                line.setLength(0);
+            }
+            line.append(line.length() > 0 ? " " : "").append(word);
+        }
+        lines.add(line.toString());
+        double w = 38 * 7.2 + 24, h = lines.size() * 17 + 16;
+        // above the head, unless the top HUD is there: then below the feet, so the walker is never covered
+        double above = ay - h - 12, wanted = above >= 88 ? above : feet + 18;
+        double x = Math.max(8, Math.min(width - w - 8, ax - w / 2)), y = Math.max(88, Math.min(height - h - 40, wanted));
+        g.setFill(Color.rgb(14, 16, 24));
+        g.fillRect(x - 3, y - 3, w + 6, h + 6);
+        g.setFill(accent);
+        g.fillRect(x - 1, y - 1, w + 2, h + 2);
+        g.setFill(Color.rgb(250, 247, 236));
+        g.fillRect(x + 2, y + 2, w - 4, h - 4);
+        if (ay > y + h && ax > x + 16 && ax < x + w - 16) {
+            g.setFill(Color.rgb(14, 16, 24));
+            g.fillPolygon(new double[] {ax - 9, ax + 9, ax}, new double[] {y + h + 2, y + h + 2, y + h + 14}, 3);
+        }
+        g.setFill(Color.rgb(26, 28, 40));
+        g.setFont(javafx.scene.text.Font.font("Consolas", javafx.scene.text.FontWeight.BOLD, 13));
+        for (int i = 0; i < lines.size(); i++) {
+            g.fillText(lines.get(i), x + 12, y + 21 + i * 17);
+        }
     }
 
     private void blit(GraphicsContext g, Image img, int cx, int cy, int vw, int vh) {

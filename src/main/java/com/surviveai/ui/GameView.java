@@ -5,9 +5,11 @@ import com.surviveai.metrics.BenchmarkRunner;
 import com.surviveai.metrics.ComparisonReport;
 import com.surviveai.model.Direction;
 import com.surviveai.model.Position;
+import com.surviveai.playback.AgentController;
 import com.surviveai.render.IslandRenderer;
 import com.surviveai.render.MiniMap;
 import com.surviveai.render.PackText;
+import com.surviveai.render.RobotSprites;
 import com.surviveai.render.SpriteImages;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.GameStatus;
@@ -76,6 +78,11 @@ final class GameView extends BorderPane {
     private boolean pendingResults;
     private boolean resultsShown;
     private boolean footLeft;
+    private final AgentController agent;
+    private final boolean robot;
+    private List<Position> planned = List.of();
+    private Position hint;
+    private double hintUntil;
     private final long t0 = System.nanoTime();
 
     private final Canvas canvas = new Canvas();
@@ -100,9 +107,21 @@ final class GameView extends BorderPane {
         this.onMenu = onMenu;
         this.stylesheet = stylesheet;
         getStyleClass().add("game-root");
+        robot = session.mode == Session.Mode.AGENT;
+        agent = new AgentController(robot);
 
         aiPanel = new AiPanel(() -> engine, () -> { }, this::startWalk, this::compareAlgorithms);
         drawer = new AiDrawer(aiPanel, () -> follow = true);
+        aiPanel.setListener(result -> {
+            if (agent.state() != AgentController.State.SEARCHING) {
+                return;
+            }
+            planned = result.path();
+            agent.searchFinished(result.found());
+            if (agent.state() == AgentController.State.WALKING) {
+                startWalk(planned);
+            }
+        });
 
         // top-left card
         for (int i = 0; i < 12; i++) {
@@ -150,24 +169,26 @@ final class GameView extends BorderPane {
             cam.centerOn(w[0], w[1]);
             follow = false;
         });
-        Label hint = new Label("ARROWS / WASD: MOVE    TAB: AI PANEL    Z: ZOOM    M: LIGHT    R: RESET    C: CENTER");
-        hint.getStyleClass().add("hud-hint");
-        hint.setMouseTransparent(true);
+        Label keys = new Label("1 BFS   2 DFS   3 GREEDY   4 A*   H: HINT" + (robot ? "" : "   ENTER: WALK THE PATH")
+                + "\nARROWS/WASD: MOVE  TAB: PANEL  Z: ZOOM  M: LIGHT  R: RESET  C: CENTER");
+        keys.getStyleClass().add("hud-hint");
+        keys.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
+        keys.setMouseTransparent(true);
 
         buildResultsOverlay();
-        for (Region r : new Region[] {card, controls, hint}) {
+        for (Region r : new Region[] {card, controls, keys}) {
             r.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         }
         mapPane.setMinSize(0, 0);
-        mapPane.getChildren().addAll(canvas, card, controls, mini, hint, resultsOverlay);
+        mapPane.getChildren().addAll(canvas, card, controls, mini, keys, resultsOverlay);
         StackPane.setAlignment(card, Pos.TOP_LEFT);
         StackPane.setAlignment(controls, Pos.TOP_RIGHT);
         StackPane.setAlignment(mini, Pos.BOTTOM_LEFT);
-        StackPane.setAlignment(hint, Pos.BOTTOM_RIGHT);
+        StackPane.setAlignment(keys, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(card, new Insets(10));
         StackPane.setMargin(controls, new Insets(10));
         StackPane.setMargin(mini, new Insets(10));
-        StackPane.setMargin(hint, new Insets(10));
+        StackPane.setMargin(keys, new Insets(10));
         canvas.widthProperty().bind(mapPane.widthProperty());
         canvas.heightProperty().bind(mapPane.heightProperty());
         Rectangle clip = new Rectangle();
@@ -229,7 +250,7 @@ final class GameView extends BorderPane {
         resultsOverlay.setVisible(false);
         pendingResults = false;
         resultsShown = false;
-        aiPanel.invalidate();
+        takeControl();
         follow = true;
         cam.centerOn(cellX(engine.player()), cellY(engine.player()));
         refreshButtons();
@@ -245,7 +266,7 @@ final class GameView extends BorderPane {
         resultsOverlay.setVisible(false);
         pendingResults = false;
         resultsShown = false;
-        aiPanel.invalidate();
+        takeControl();
         follow = true;
     }
 
@@ -283,6 +304,17 @@ final class GameView extends BorderPane {
                 held.addLast(d);
             }
             walkQueue.clear();
+            if (agent.state() != AgentController.State.IDLE) {
+                takeControl();
+            }
+        } else if (algorithmKey(k) >= 0) {
+            choose(algorithmKey(k));
+        } else if (k == KeyCode.ENTER) {
+            if (engine.status() == GameStatus.PLAYING && agent.enter()) {
+                startWalk(planned);
+            }
+        } else if (k == KeyCode.H) {
+            showHint();
         } else if (k == KeyCode.R) {
             reset();
         } else if (k == KeyCode.TAB) {
@@ -312,6 +344,51 @@ final class GameView extends BorderPane {
         held.clear();
     }
 
+    private static int algorithmKey(KeyCode k) {
+        return switch (k) {
+            case DIGIT1, NUMPAD1 -> 0;
+            case DIGIT2, NUMPAD2 -> 1;
+            case DIGIT3, NUMPAD3 -> 2;
+            case DIGIT4, NUMPAD4 -> 3;
+            default -> -1;
+        };
+    }
+
+    private void choose(int index) {
+        if (!agent.choose(index, engine.status() != GameStatus.PLAYING)) {
+            return;
+        }
+        walkQueue.clear();
+        held.clear();
+        hint = null;
+        planned = List.of();
+        if (!drawer.isOpen()) {
+            drawer.toggle();
+        }
+        follow = true;
+        aiPanel.runAlgorithm(index);
+    }
+
+    /** Marks only the next cell of the chosen algorithm's path (A* if none was chosen yet). */
+    private void showHint() {
+        if (engine.status() != GameStatus.PLAYING) {
+            return;
+        }
+        SearchAlgorithm algo = SearchAlgorithms.all().get(agent.algorithm() >= 0 ? agent.algorithm() : 3);
+        var result = algo.search(new GridSearchProblem(engine.map(), engine.player(), engine.map().exit()));
+        hint = result.found() && result.path().size() > 1 ? result.path().get(1) : null;
+        hintUntil = now() + 2.5;
+    }
+
+    /** Cancels any search or autonomous walk and forgets its drawing. */
+    private void takeControl() {
+        agent.cancel();
+        walkQueue.clear();
+        planned = List.of();
+        hint = null;
+        aiPanel.invalidate();
+    }
+
     private static Direction direction(KeyCode k) {
         return switch (k) {
             case UP, W -> Direction.UP;
@@ -327,6 +404,7 @@ final class GameView extends BorderPane {
         walkQueue.clear();
         held.clear();
         if (path.isEmpty() || !path.get(0).equals(engine.player())) {
+            agent.cancel();
             return;
         }
         for (int i = 1; i < path.size(); i++) {
@@ -345,8 +423,12 @@ final class GameView extends BorderPane {
         facing = d;
         if (r != MoveResult.MOVED) {
             walkQueue.clear();
+            if (automatic) {
+                agent.cancel();
+            }
             return;
         }
+        hint = null;
         Position after = engine.player();
         anim.moveTo(cellX(after), cellY(after), t);
         footLeft = !footLeft;
@@ -361,6 +443,7 @@ final class GameView extends BorderPane {
             pendingResults = true;
             held.clear();
             walkQueue.clear();
+            agent.cancel();
         }
     }
 
@@ -378,6 +461,12 @@ final class GameView extends BorderPane {
             }
         }
         boolean moving = anim.moving(t);
+        if (agent.state() == AgentController.State.WALKING && walkQueue.isEmpty() && !moving) {
+            agent.arrived();
+        }
+        if (hint != null && t > hintUntil) {
+            hint = null;
+        }
         if (pendingResults && !moving && !resultsShown) {
             showResults();
         }
@@ -396,13 +485,27 @@ final class GameView extends BorderPane {
         int frame = moving ? anim.walkFrame(t) : ((int) Math.floor(t / .6) & 1);
         GraphicsContext g = canvas.getGraphicsContext2D();
         renderer.render(g, cam, zoom, new IslandRenderer.FrameState(t, session.mood, hx, hy, facing, moving, frame, blink,
-                session.spec(), session.outfit, overlay, engine.consumedFood(), prints));
+                session.spec(), session.outfit, overlay, engine.consumedFood(), prints,
+                robot ? IslandRenderer.Actor.ROBOT : IslandRenderer.Actor.HERO, speech(), hint,
+                overlay == null ? -1 : aiPanel.algorithm()));
         miniMap.draw(miniCanvas.getGraphicsContext2D(), cam, hx, hy, engine.consumedFood());
         updateHud();
     }
 
+    /** The line in the speech bubble, or null to stay quiet. */
+    private String speech() {
+        if (engine.status() != GameStatus.PLAYING) {
+            return null;
+        }
+        String line = drawer.isOpen() ? aiPanel.narration() : "";
+        if (line.isEmpty()) {
+            return robot && engine.moves() == 0 ? "I am the AI Agent. Pick my brain: 1 BFS, 2 DFS, 3 Greedy, 4 A*." : null;
+        }
+        return agent.state() == AgentController.State.READY ? line + " Press Enter to walk it." : line;
+    }
+
     private void updateHud() {
-        nameLabel.setText(session.spec().name().toUpperCase());
+        nameLabel.setText(robot ? "AI AGENT" : session.spec().name().toUpperCase());
         int lit = (int) Math.round(12.0 * Math.max(0, engine.energy()) / engine.maxEnergy());
         Color on = lit > 6 ? Color.rgb(123, 210, 90) : lit > 3 ? Color.rgb(232, 197, 58) : Color.rgb(233, 96, 74);
         for (int i = 0; i < segments.getChildren().size(); i++) {
@@ -417,12 +520,16 @@ final class GameView extends BorderPane {
         pg.setImageSmoothing(false);
         pg.setFill(Color.rgb(47, 80, 96));
         pg.fillRect(0, 0, 56, 60);
-        pg.drawImage(face, 16, 4, 56, 60, 0, 0, 56, 60);
+        if (robot) {
+            pg.drawImage(face, 0, 0, 32, 32, 4, 6, 48, 48);
+        } else {
+            pg.drawImage(face, 16, 4, 56, 60, 0, 0, 56, 60);
+        }
     }
 
     private Image face() {
-        return faces.computeIfAbsent(session.spec().id() + ":" + session.outfit,
-                k -> SpriteImages.of(PortraitPainter.paint(session.spec(), session.outfit)));
+        return faces.computeIfAbsent(robot ? "robot" : session.spec().id() + ":" + session.outfit,
+                k -> SpriteImages.of(robot ? RobotSprites.frame(Direction.DOWN, false, 0) : PortraitPainter.paint(session.spec(), session.outfit)));
     }
 
     // ---------------------------------------------------------------- results and comparison
@@ -434,12 +541,16 @@ final class GameView extends BorderPane {
     private void showResults() {
         resultsShown = true;
         boolean won = engine.status() == GameStatus.WON;
-        Canvas title = PackText.headline(won ? (level.terrain().hasDock() ? "YOU REACHED THE BOAT!" : "YOU REACHED THE EXIT!") : "OUT OF ENERGY",
+        Canvas title = PackText.headline(won ? (robot ? "THE AGENT ESCAPED!" : level.terrain().hasDock() ? "YOU REACHED THE BOAT!" : "YOU REACHED THE EXIT!") : "OUT OF ENERGY",
                 28, won ? Color.rgb(123, 210, 90) : Color.rgb(255, 138, 122));
         int shortest = session.shortestMoves();
         Canvas hero = new Canvas(PortraitPainter.W * 2, PortraitPainter.H * 2);
         hero.getGraphicsContext2D().setImageSmoothing(false);
-        hero.getGraphicsContext2D().drawImage(face(), 0, 0, hero.getWidth(), hero.getHeight());
+        if (robot) {
+            hero.getGraphicsContext2D().drawImage(face(), 24, 24, 128, 128);
+        } else {
+            hero.getGraphicsContext2D().drawImage(face(), 0, 0, hero.getWidth(), hero.getHeight());
+        }
         Canvas stars = starRow(Stars.of(engine.status(), engine.moves(), shortest));
         Label sub = new Label(won ? "The island is behind you." : "Food restores energy. Try a different route.");
         sub.getStyleClass().add("hud-text");
@@ -452,7 +563,7 @@ final class GameView extends BorderPane {
         compare.setOnAction(e -> compareAlgorithms());
         Button next = new Button("NEXT LEVEL");
         next.setDisable(!won || session.level + 1 >= session.levels.size());
-        next.setOnAction(e -> { session.level++; levelBox.getSelectionModel().select(session.level); });
+        next.setOnAction(e -> levelBox.getSelectionModel().select(session.level + 1));  // the listener loads it
         Button menu = new Button("MENU");
         menu.setOnAction(e -> leave());
         HBox buttons = new HBox(10, again, compare, next, menu);
