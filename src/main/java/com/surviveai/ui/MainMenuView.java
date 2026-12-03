@@ -3,6 +3,7 @@ package com.surviveai.ui;
 import com.surviveai.character.CharacterSpec;
 import com.surviveai.model.Direction;
 import com.surviveai.render.IslandRenderer;
+import com.surviveai.render.PackText;
 import com.surviveai.render.SpriteImages;
 import com.surviveai.visual.Camera;
 import com.surviveai.visual.CharacterPainter;
@@ -34,6 +35,7 @@ final class MainMenuView extends StackPane {
     private final Canvas heroes = new Canvas(640, 330);
     private final Map<String, Image> images = new HashMap<>();
     private final AnimationTimer loop;
+    private final Canvas title;
     private final long t0 = System.nanoTime();
 
     MainMenuView(Session session, Runnable onStart, Runnable onQuick, Runnable onQuit) {
@@ -47,8 +49,8 @@ final class MainMenuView extends StackPane {
         shade.getStyleClass().add("menu-shade");
         shade.setMouseTransparent(true);
 
-        Label title = new Label("SURVIVE:\nAI");
-        title.getStyleClass().add("menu-title");
+        Canvas title = PackText.headline("SURVIVE: AI", 58, Color.rgb(242, 193, 78));
+        this.title = title;
         Label sub = new Label("FIND THE WAY OFF THE ISLAND.\nWATCH THE ALGORITHMS THINK.");
         sub.getStyleClass().add("menu-sub");
         Button start = menuButton("START ADVENTURE", onStart);
@@ -65,6 +67,12 @@ final class MainMenuView extends StackPane {
         background.widthProperty().bind(widthProperty());
         background.heightProperty().bind(heightProperty());
         getChildren().addAll(background, shade, heroes, menu);
+        Label credit = new Label("World art: Ninja Adventure by Pixel-boy & AAA (CC0)");
+        credit.getStyleClass().add("hud-hint");
+        credit.setMouseTransparent(true);
+        getChildren().add(credit);
+        StackPane.setAlignment(credit, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(credit, new Insets(0, 0, 14, 56));
         StackPane.setAlignment(menu, Pos.TOP_LEFT);
         StackPane.setAlignment(heroes, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(heroes, new Insets(0, 24, 20, 0));
@@ -100,7 +108,8 @@ final class MainMenuView extends StackPane {
         if (w < 40 || h < 40) {
             return;
         }
-        int zoom = 3;
+        title.setTranslateY(Math.round(Math.sin(t * 1.6) * 3));
+        int zoom = 2;
         cam.setView(w / zoom, h / zoom);
         cam.centerOn(330 + 130 * Math.sin(t * .06), 300 + 45 * Math.cos(t * .045));
         renderer.render(background.getGraphicsContext2D(), cam, zoom, new IslandRenderer.FrameState(t, Mood.GOLDEN, -500, -500,

@@ -4,6 +4,8 @@ import com.surviveai.character.CharacterSpec;
 import com.surviveai.character.CharacterSpecs;
 import com.surviveai.level.PlayableLevel;
 import com.surviveai.level.PlayableLevels;
+import com.surviveai.search.BreadthFirstSearch;
+import com.surviveai.search.GridSearchProblem;
 import com.surviveai.visual.Mood;
 import java.util.List;
 
@@ -19,6 +21,13 @@ public final class Session {
 
     public Session() {
         character = characters.size() > 1 ? characters.size() - 1 : 0;
+    }
+
+    /** Length of the shortest route from the start to the exit of the chosen level, found by BFS. */
+    public int shortestMoves() {
+        var map = levels.get(level).map();
+        var result = new BreadthFirstSearch().search(new GridSearchProblem(map, map.start(), map.exit()));
+        return result.found() ? result.path().size() - 1 : 0;
     }
 
     public CharacterSpec spec() {

@@ -7,20 +7,22 @@ import com.surviveai.model.Direction;
 import com.surviveai.model.Position;
 import com.surviveai.render.IslandRenderer;
 import com.surviveai.render.MiniMap;
+import com.surviveai.render.PackText;
 import com.surviveai.render.SpriteImages;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.GameStatus;
 import com.surviveai.rules.MoveResult;
 import com.surviveai.rules.PathPreview;
+import com.surviveai.rules.Stars;
 import com.surviveai.search.GridSearchProblem;
 import com.surviveai.search.SearchAlgorithm;
 import com.surviveai.search.SearchAlgorithms;
 import com.surviveai.search.SearchResult;
 import com.surviveai.visual.Camera;
-import com.surviveai.visual.CharacterPainter;
 import com.surviveai.visual.Footprint;
 import com.surviveai.visual.GroundLayer;
 import com.surviveai.visual.MoveAnimator;
+import com.surviveai.visual.PortraitPainter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -80,7 +82,7 @@ final class GameView extends BorderPane {
     private final StackPane mapPane = new StackPane();
     private final AiPanel aiPanel;
     private final AiDrawer drawer;
-    private final Canvas portrait = new Canvas(44, 48);
+    private final Canvas portrait = new Canvas(56, 60);
     private final Label nameLabel = new Label();
     private final Label statLabel = new Label();
     private final HBox segments = new HBox(2);
@@ -410,13 +412,17 @@ final class GameView extends BorderPane {
         Position p = engine.player();
         biomeLabel.setText(level.terrain().ground(p.x(), p.y()).name());
         String faceKey = session.spec().id() + ":" + session.outfit;
-        Image face = faces.computeIfAbsent(faceKey, k -> SpriteImages.of(
-                CharacterPainter.frame(session.spec(), session.outfit, Direction.DOWN, false, 0, false)));
+        Image face = face();
         GraphicsContext pg = portrait.getGraphicsContext2D();
         pg.setImageSmoothing(false);
-        pg.setFill(Color.rgb(79, 138, 68));
-        pg.fillRect(0, 0, 44, 48);
-        pg.drawImage(face, 6, 2, 22, 24, 0, 0, 44, 48);
+        pg.setFill(Color.rgb(47, 80, 96));
+        pg.fillRect(0, 0, 56, 60);
+        pg.drawImage(face, 16, 4, 56, 60, 0, 0, 56, 60);
+    }
+
+    private Image face() {
+        return faces.computeIfAbsent(session.spec().id() + ":" + session.outfit,
+                k -> SpriteImages.of(PortraitPainter.paint(session.spec(), session.outfit)));
     }
 
     // ---------------------------------------------------------------- results and comparison
@@ -428,11 +434,16 @@ final class GameView extends BorderPane {
     private void showResults() {
         resultsShown = true;
         boolean won = engine.status() == GameStatus.WON;
-        Label title = new Label(won ? (level.terrain().hasDock() ? "YOU REACHED THE BOAT!" : "YOU REACHED THE EXIT!") : "OUT OF ENERGY");
-        title.getStyleClass().add(won ? "results-win" : "results-lose");
+        Canvas title = PackText.headline(won ? (level.terrain().hasDock() ? "YOU REACHED THE BOAT!" : "YOU REACHED THE EXIT!") : "OUT OF ENERGY",
+                28, won ? Color.rgb(123, 210, 90) : Color.rgb(255, 138, 122));
+        int shortest = session.shortestMoves();
+        Canvas hero = new Canvas(PortraitPainter.W * 2, PortraitPainter.H * 2);
+        hero.getGraphicsContext2D().setImageSmoothing(false);
+        hero.getGraphicsContext2D().drawImage(face(), 0, 0, hero.getWidth(), hero.getHeight());
+        Canvas stars = starRow(Stars.of(engine.status(), engine.moves(), shortest));
         Label sub = new Label(won ? "The island is behind you." : "Food restores energy. Try a different route.");
         sub.getStyleClass().add("hud-text");
-        HBox stats = new HBox(14, stat("MOVES", String.valueOf(engine.moves())), stat("ENERGY LEFT", String.valueOf(Math.max(0, engine.energy()))),
+        HBox stats = new HBox(14, stat("MOVES", String.valueOf(engine.moves())), stat("SHORTEST", String.valueOf(shortest)), stat("ENERGY LEFT", String.valueOf(Math.max(0, engine.energy()))),
                 stat("FOOD EATEN", String.valueOf(engine.foodEaten())));
         stats.setAlignment(Pos.CENTER);
         Button again = new Button("PLAY AGAIN");
@@ -446,7 +457,9 @@ final class GameView extends BorderPane {
         menu.setOnAction(e -> leave());
         HBox buttons = new HBox(10, again, compare, next, menu);
         buttons.setAlignment(Pos.CENTER);
-        VBox box = new VBox(14, title, sub, stats, buttons);
+        HBox top = new HBox(18, hero, stars);
+        top.setAlignment(Pos.CENTER);
+        VBox box = new VBox(14, title, top, sub, stats, buttons);
         box.setAlignment(Pos.CENTER);
         box.getStyleClass().add("results-card");
         box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -455,6 +468,26 @@ final class GameView extends BorderPane {
         }
         resultsOverlay.getChildren().setAll(box);
         resultsOverlay.setVisible(true);
+    }
+
+    private static Canvas starRow(int lit) {
+        Canvas c = new Canvas(228, 84);
+        GraphicsContext g = c.getGraphicsContext2D();
+        for (int i = 0; i < 3; i++) {
+            double cx = 38 + i * 76, cy = i == 1 ? 34 : 46, r = i == 1 ? 33 : 28;
+            double[] xs = new double[10], ys = new double[10];
+            for (int p = 0; p < 10; p++) {
+                double angle = -Math.PI / 2 + p * Math.PI / 5, rr = p % 2 == 0 ? r : r * .46;
+                xs[p] = cx + rr * Math.cos(angle);
+                ys[p] = cy + rr * Math.sin(angle);
+            }
+            g.setFill(i < lit ? Color.rgb(255, 204, 58) : Color.rgb(52, 58, 73));
+            g.fillPolygon(xs, ys, 10);
+            g.setStroke(i < lit ? Color.rgb(122, 74, 12) : Color.rgb(12, 14, 20));
+            g.setLineWidth(3);
+            g.strokePolygon(xs, ys, 10);
+        }
+        return c;
     }
 
     private static VBox stat(String label, String value) {
