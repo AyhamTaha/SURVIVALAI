@@ -178,3 +178,17 @@ Footstep, food, search, hit, win, lose and click effects; looping waves, or rain
 official `org.openjfx:javafx-media` dependency; nine WAV files from the CC0 pack. A missing file or audio device means
 silence. Checked: all nine files load and start in the JavaFX media engine (at volume zero). Not checked: how it
 actually sounds — that needs the owner's ears. The pack's music is OGG, which JavaFX cannot play, so there is no music.
+
+## Adventure upgrade — cleanup, docs, final check (2026-12-03)
+Removed the unused old painters (`GroundPainter`, `ObjectSprites`, `Decor`, `DecorItem`) and their tests. Fixed two
+things found in the final check: square notches around ponds and highland, and the Compare window opened from a result
+card comparing the exit with itself. Updated README and docs. `.\mvnw.cmd -B clean test`: 230 tests, 0 failures.
+
+Play-through with the off-screen harness (simulated keys and time, sound muted):
+- AI Agent, all 4 levels x 4 algorithms: every run reached a result card. Levels 1-3 (no monster): all win except DFS
+  on 2 and 3. Level 4 (monster): Greedy and A* win, BFS and DFS lose.
+- Manual keys along a shortest route: win on 1-3; on level 4 walking straight into the monster loses.
+- Compare window on level 3 (BFS 325 / DFS 129 / Greedy 55 / A* 235 cells; 40 / 114 / 48 / 40 moves), win and lose
+  cards, menu, survivor select, and a run without the local character files (only Explorer, no errors).
+
+Not checked: play by a person at a real window (smoothness, feel, keyboard focus), how it sounds, other screen sizes.

@@ -1,6 +1,6 @@
 # SURVIVE: AI — Adventure Upgrade (design)
 
-Date: 2026-12-03. Status: **waiting for owner approval. Nothing here is implemented.**
+Date: 2026-12-03. Status: **approved and implemented.** Where the build differs from the first text, the section says so.
 
 ## Intent
 The current game works but looks and feels thin. Make it both a **fun, striking game** and a **teaching tool**: it should catch the eye of the professor and classmates, and make BFS, DFS, Greedy Best-First and A* easier to understand. The four team members must be **recognisable** as heroes. All in-game text is **English**.
@@ -35,6 +35,7 @@ Pack: Ninja Adventure by Pixel-boy and AAA, CC0 (16x16). Only the files the game
 - **World heroes (about 32x48, drawn at half the pack pixel size):** the same look in chibi form, with front, side and back views and a walk cycle.
 - The generic drawing code may be committed; each person's definition and any exported sprite stay **local and git-ignored**. Without them the game uses a pack character as "Explorer".
 - Honest limit: likeness comes from a handful of features, so it is a game version of the person, not a photograph.
+- *As built:* portraits are 88x92 and world heroes 32x64 canvases.
 - The owner approves a prototype sheet before the heroes go into the game. No upload to any external or AI image service.
 
 ## 2. World and look
@@ -59,7 +60,7 @@ Pack: Ninja Adventure by Pixel-boy and AAA, CC0 (16x16). Only the files the game
 - On by choice (menu toggle), default on for Level 4, unavailable on Level 1 (narrow maze), always off in Compare.
 
 ## 5. Sound
-Music per screen and level, effects for steps, food, search, hit, win and lose; mute key. Needs the official `org.openjfx:javafx-media` dependency.
+Effects for steps, food, search, hit, win, lose and clicks; looping waves, or rain on level 3; `N` mutes. Uses the official `org.openjfx:javafx-media` dependency. *As built:* there is **no music**, because the pack's music is OGG only and JavaFX cannot play it.
 
 ## Phases (each ends runnable, tested, committed locally)
 1. Pack integration and new world rendering.

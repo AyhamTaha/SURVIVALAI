@@ -109,3 +109,9 @@ A*: f(0,0)=0+2; expand (0,0) → push (1,0) f=1+1=2, (0,1) f=1+3=4; expand (1,0)
 
 ### Level 1, single run (path length / nodes expanded)
 BFS 40 / 94 · DFS 40 / 46 · Greedy 40 / 68 · A* 40 / 86. Level 1 is nearly a maze with one route, so all find the same 40-move path, and uninformed DFS expands the fewest by luck of neighbor order. Informed searches do not shine on corridor mazes; open/loopy maps will show the differences (backlog #9, Milestone 8). Timing is not reported yet.
+
+## Explaining a search (narration)
+`playback/SearchNarrator` turns the recorded `SearchStep`s into sentences. A cell added to the frontier right after cell p was expanded has p as its parent; the latest such addition wins until the cell is expanded. g is the length of the parent chain and h is the problem's heuristic. Nothing in `search/` changes; `SearchNarratorTest` checks the rebuilt path against the algorithm's path.
+
+## The monster and replanning
+`rules/EnemyController` chases with A* (one step every second move). `rules/SafePlanner` runs the chosen algorithm on the same grid with the monster's cell and its 4 neighbours not offered as moves (start and goal always stay); if that finds nothing it searches the plain grid and reports it. Each replan is an independent search. Guarantees therefore hold only for the grid given to that search: BFS and A* return a shortest route among those that avoid the current zone, not a best strategy against a moving opponent. The preview shown for keys 1-4 and the comparison screen ignore the monster.
