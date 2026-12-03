@@ -21,3 +21,6 @@ java -cp target/classes com.surviveai.metrics.BenchmarkCli
 `docs/PROJECT_PLAN.md`, `ARCHITECTURE.md`, `AI_ALGORITHMS.md`, `GAME_DESIGN.md`, `UI_UX_GUIDELINES.md`, `TESTING_STRATEGY.md`, `DEVELOPMENT_ENVIRONMENT.md`, `PROGRESS.md`, `IMPROVEMENT_BACKLOG.md`, `DEMO_GUIDE.md`, `PROFESSOR_QA.md`, `ASSET_SPEC.md`, `VISUAL_CONCEPTS.md`.
 
 Personal photos and per-person character files (`.character`) are local and git-ignored.
+
+## Credits
+World art, monsters, robot, font and sounds: **Ninja Adventure Asset Pack** by [Pixel-boy](https://pixel-boy.itch.io/ninja-adventure-asset-pack) and AAA, released under CC0 1.0 (`src/main/resources/pack/LICENSE.txt`). Only the files the game uses are included.
