@@ -15,8 +15,10 @@ import java.util.Set;
 /**
  * Explains a recorded search in plain sentences with the real numbers. The search classes are not changed: the
  * parent of each cell (and so g, the moves from the start) is derived from the recorded events — a cell added to
- * the frontier right after cell p was expanded was reached through p, and the latest such addition wins until the
- * cell itself is expanded. h comes from the problem's heuristic.
+ * the frontier right after cell p was expanded was reached through p. When a cell is added more than once before it
+ * is expanded, the addition that counts is the one the algorithm really takes from its frontier: the latest for DFS
+ * (top of the stack) and A* (it adds again only for a cheaper route), the earliest for Greedy (same h every time, ties
+ * go to the older entry). BFS adds each cell once. h comes from the problem's heuristic.
  */
 public final class SearchNarrator {
 
@@ -31,6 +33,8 @@ public final class SearchNarrator {
         this.problem = problem;
         this.name = algorithmName;
         Set<Position> expanded = new HashSet<>();
+        // Greedy queues a cell again for every neighbour, all with the same h, and the oldest of those entries wins.
+        boolean firstAdditionWins = algorithmName.equals("Greedy");
         Position from = null;
         for (SearchStep<Position> step : recorded.steps()) {
             Position s = step.state();
@@ -40,7 +44,11 @@ public final class SearchNarrator {
             } else {
                 known.add(s);
                 if (from != null && !expanded.contains(s) && !s.equals(problem.start())) {
-                    parent.put(s, from);
+                    if (firstAdditionWins) {
+                        parent.putIfAbsent(s, from);
+                    } else {
+                        parent.put(s, from);
+                    }
                 }
             }
         }

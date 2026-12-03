@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.surviveai.level.PlayableLevel;
 import com.surviveai.level.PlayableLevels;
 import com.surviveai.map.MapLoader;
+import com.surviveai.model.GameMap;
 import com.surviveai.model.Position;
 import com.surviveai.search.AStarSearch;
 import com.surviveai.search.DepthFirstSearch;
@@ -13,6 +14,7 @@ import com.surviveai.search.GridSearchProblem;
 import com.surviveai.search.SearchAlgorithm;
 import com.surviveai.search.SearchAlgorithms;
 import com.surviveai.search.SearchResult;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class SearchNarratorTest {
@@ -36,6 +38,51 @@ class SearchNarratorTest {
                 assertEquals(r.pathLength(), n.g(problem.goal()), algo.name() + " depth of the exit");
             }
         }
+    }
+
+    /** Replanning and player previews search from wherever the walker stands, not only from the level start. */
+    @Test
+    void derivedPathMatchesTheAlgorithmFromEveryCell() {
+        for (PlayableLevel level : PlayableLevels.all()) {
+            assertMatchesFromEveryCell(level.map(), level.name());
+        }
+        Random random = new Random(7);
+        for (int i = 0; i < 60; i++) {
+            assertMatchesFromEveryCell(MapLoader.parse(randomMap(random, 8, 6)), "random map " + i);
+        }
+    }
+
+    private static void assertMatchesFromEveryCell(GameMap map, String where) {
+        for (int y = 0; y < map.height(); y++) {
+            for (int x = 0; x < map.width(); x++) {
+                Position from = new Position(x, y);
+                GridSearchProblem problem = new GridSearchProblem(map, from, map.exit());
+                if (!problem.isTraversable(from)) {
+                    continue;
+                }
+                for (SearchAlgorithm algo : SearchAlgorithms.all()) {
+                    SearchResult<Position> r = algo.search(problem, true);
+                    SearchNarrator n = new SearchNarrator(r, problem, algo.name());
+                    String context = algo.name() + " on " + where + " from " + from;
+                    assertEquals(r.path(), n.derivedPath(), context);
+                    if (r.found()) {
+                        assertEquals(r.pathLength(), n.g(map.exit()), context + ", depth of the exit");
+                    }
+                }
+            }
+        }
+    }
+
+    private static String randomMap(Random random, int width, int height) {
+        StringBuilder map = new StringBuilder();
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                boolean start = x == 0 && y == 0, exit = x == width - 1 && y == height - 1;
+                map.append(start ? 'S' : exit ? 'E' : random.nextInt(4) == 0 ? '#' : '.');
+            }
+            map.append('\n');
+        }
+        return map.toString();
     }
 
     @Test

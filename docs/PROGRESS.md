@@ -192,3 +192,9 @@ Play-through with the off-screen harness (simulated keys and time, sound muted):
   cards, menu, survivor select, and a run without the local character files (only Explorer, no errors).
 
 Not checked: play by a person at a real window (smoothness, feel, keyboard focus), how it sounds, other screen sizes.
+
+## Adventure upgrade — fix after the independent review (2026-12-04)
+The speech bubble could show wrong numbers for Greedy (g and the rebuilt path) when searching from some cells: Greedy
+takes the oldest of its duplicate frontier entries, the narrator assumed the newest. Fixed, with a test that runs all
+four algorithms from every cell of every level and on seeded random maps. `.\mvnw.cmd -B clean test`: 231 tests,
+0 failures.

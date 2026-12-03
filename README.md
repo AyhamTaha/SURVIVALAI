@@ -2,7 +2,7 @@
 
 A 2D grid-based survival game (Java 21 + JavaFX) that visualizes and compares four hand-written search algorithms: BFS, DFS, Greedy Best-First and A*.
 
-**Status:** playable. Four hand-written search algorithms on a pixel-art survival island: play a hero or watch the AI Agent robot search, explain itself and walk; a chasing monster with replanning; energy and food rules; comparison screen; sound and weather. 230 unit tests. See `docs/PROGRESS.md`, `docs/DEMO_GUIDE.md` and `docs/PROFESSOR_QA.md`.
+**Status:** playable. Four hand-written search algorithms on a pixel-art survival island: play a hero or watch the AI Agent robot search, explain itself and walk; a chasing monster with replanning; energy and food rules; comparison screen; sound and weather. 231 unit tests. See `docs/PROGRESS.md`, `docs/DEMO_GUIDE.md` and `docs/PROFESSOR_QA.md`.
 
 ## Run
 Requires JDK 21 (Temurin). In PowerShell:
