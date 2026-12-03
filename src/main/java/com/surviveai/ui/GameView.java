@@ -11,10 +11,13 @@ import com.surviveai.render.MiniMap;
 import com.surviveai.render.PackText;
 import com.surviveai.render.RobotSprites;
 import com.surviveai.render.SpriteImages;
+import com.surviveai.rules.EnemyController;
+import com.surviveai.rules.EnemySpawn;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.GameStatus;
 import com.surviveai.rules.MoveResult;
 import com.surviveai.rules.PathPreview;
+import com.surviveai.rules.SafePlanner;
 import com.surviveai.rules.Stars;
 import com.surviveai.search.GridSearchProblem;
 import com.surviveai.search.SearchAlgorithm;
@@ -83,6 +86,11 @@ final class GameView extends BorderPane {
     private List<Position> planned = List.of();
     private Position hint;
     private double hintUntil;
+    private EnemyController enemy;     // null while the monster is switched off
+    private MoveAnimator foeAnim;
+    private double hitAt = -100;
+    private String alert;              // a short remark that takes over the speech bubble
+    private double alertUntil;
     private final long t0 = System.nanoTime();
 
     private final Canvas canvas = new Canvas();
@@ -99,6 +107,7 @@ final class GameView extends BorderPane {
     private final ChoiceBox<String> levelBox = new ChoiceBox<>();
     private final Button moodBtn = new Button();
     private final Button zoomBtn = new Button();
+    private final Button enemyBtn = new Button();
     private final AnimationTimer loop;
     private final Map<String, Image> faces = new HashMap<>();
 
@@ -112,6 +121,7 @@ final class GameView extends BorderPane {
 
         aiPanel = new AiPanel(() -> engine, () -> { }, this::startWalk, this::compareAlgorithms);
         drawer = new AiDrawer(aiPanel, () -> follow = true);
+        aiPanel.setMonster(() -> enemy != null);
         aiPanel.setListener(result -> {
             if (agent.state() != AgentController.State.SEARCHING) {
                 return;
@@ -150,13 +160,18 @@ final class GameView extends BorderPane {
         levelBox.setFocusTraversable(false);
         moodBtn.setFocusTraversable(false);
         zoomBtn.setFocusTraversable(false);
+        enemyBtn.setFocusTraversable(false);
+        enemyBtn.setOnAction(e -> {
+            session.toggleEnemy();
+            loadLevel();               // the monster joins or leaves a fresh game
+        });
         moodBtn.setOnAction(e -> cycleMood());
         zoomBtn.setOnAction(e -> cycleZoom());
         Button menuBtn = new Button("MENU");
         menuBtn.setFocusTraversable(false);
         menuBtn.setOnAction(e -> leave());
         biomeLabel.getStyleClass().add("hud-text");
-        HBox controls = new HBox(8, biomeLabel, levelBox, moodBtn, zoomBtn, menuBtn);
+        HBox controls = new HBox(8, biomeLabel, levelBox, enemyBtn, moodBtn, zoomBtn, menuBtn);
         controls.setAlignment(Pos.CENTER_RIGHT);
         controls.getStyleClass().add("hud-card");
 
@@ -236,6 +251,10 @@ final class GameView extends BorderPane {
     private void loadLevel() {
         level = session.levels.get(session.level);
         engine = level.newEngine();
+        enemy = session.enemyOn()
+                ? EnemySpawn.choose(level.map()).map(cell -> new EnemyController(engine, cell)).orElse(null)
+                : null;
+        calmMonster();
         renderer = new IslandRenderer(level.map(), level.terrain());
         miniMap = new MiniMap(level.map(), level.terrain());
         miniCanvas.setWidth(miniMap.width());
@@ -258,6 +277,10 @@ final class GameView extends BorderPane {
 
     private void reset() {
         engine.reset();
+        if (enemy != null) {
+            enemy.reset();
+        }
+        calmMonster();
         anim.teleport(cellX(engine.player()), cellY(engine.player()));
         facing = Direction.DOWN;
         prints.clear();
@@ -268,6 +291,12 @@ final class GameView extends BorderPane {
         resultsShown = false;
         takeControl();
         follow = true;
+    }
+
+    private void calmMonster() {
+        foeAnim = enemy == null ? null : new MoveAnimator(cellX(enemy.position()), cellY(enemy.position()));
+        hitAt = -100;
+        alert = null;
     }
 
     void stop() {
@@ -283,6 +312,8 @@ final class GameView extends BorderPane {
     private void refreshButtons() {
         moodBtn.setText("LIGHT: " + session.mood.name());
         zoomBtn.setText("ZOOM x" + zoom);
+        enemyBtn.setText("ENEMY: " + (session.enemyOn() ? "ON" : "OFF"));
+        enemyBtn.setDisable(!session.enemyAvailable());
     }
 
     private void cycleMood() {
@@ -375,7 +406,7 @@ final class GameView extends BorderPane {
             return;
         }
         SearchAlgorithm algo = SearchAlgorithms.all().get(agent.algorithm() >= 0 ? agent.algorithm() : 3);
-        var result = algo.search(new GridSearchProblem(engine.map(), engine.player(), engine.map().exit()));
+        var result = SafePlanner.plan(engine.map(), engine.player(), engine.map().exit(), monsterCell(), algo, false).result();
         hint = result.found() && result.path().size() > 1 ? result.path().get(1) : null;
         hintUntil = now() + 2.5;
     }
@@ -386,6 +417,7 @@ final class GameView extends BorderPane {
         walkQueue.clear();
         planned = List.of();
         hint = null;
+        alert = null;
         aiPanel.invalidate();
     }
 
@@ -407,6 +439,16 @@ final class GameView extends BorderPane {
             agent.cancel();
             return;
         }
+        follow = true;
+        if (enemy == null) {
+            queue(path);
+        } else {
+            replan(false, now());
+        }
+    }
+
+    private void queue(List<Position> path) {
+        walkQueue.clear();
         for (int i = 1; i < path.size(); i++) {
             Direction d = Direction.between(path.get(i - 1), path.get(i));
             if (d == null) {
@@ -414,7 +456,26 @@ final class GameView extends BorderPane {
             }
             walkQueue.addLast(d);
         }
-        follow = true;
+    }
+
+    /** Searches again from where the walker stands, keeping away from the monster when a route allows it. */
+    private void replan(boolean monsterMoved, double t) {
+        var plan = SafePlanner.plan(engine.map(), engine.player(), engine.map().exit(), enemy.position(),
+                SearchAlgorithms.all().get(aiPanel.algorithm()), true);
+        String message = !plan.avoidedEnemy() ? "No safe route. Taking the risk."
+                : monsterMoved ? "The enemy moved. Replanning." : "Planning around the monster.";
+        aiPanel.showReplanned(plan, message);
+        say(message, t);
+        queue(plan.result().path());
+    }
+
+    private void say(String message, double t) {
+        alert = message;
+        alertUntil = t + 2.2;
+    }
+
+    private Position monsterCell() {
+        return enemy == null ? null : enemy.position();
     }
 
     private void step(Direction d, boolean automatic, double t) {
@@ -439,11 +500,24 @@ final class GameView extends BorderPane {
         if (!automatic) {
             aiPanel.invalidate();
         }
+        var event = enemy == null ? EnemyController.Event.NONE : enemy.afterPlayerMove();
+        boolean stirred = event == EnemyController.Event.MOVED || event == EnemyController.Event.HIT;
+        if (stirred) {
+            foeAnim.moveTo(cellX(enemy.position()), cellY(enemy.position()), t);
+        }
+        if (event == EnemyController.Event.HIT) {
+            hitAt = t;
+            if (!automatic) {
+                say("The monster hit you! -" + EnemyController.DAMAGE + " energy.", t);
+            }
+        }
         if (engine.status() != GameStatus.PLAYING) {
             pendingResults = true;
             held.clear();
             walkQueue.clear();
             agent.cancel();
+        } else if (automatic && stirred) {
+            replan(true, t);
         }
     }
 
@@ -467,6 +541,9 @@ final class GameView extends BorderPane {
         if (hint != null && t > hintUntil) {
             hint = null;
         }
+        if (alert != null && t > alertUntil) {
+            alert = null;
+        }
         if (pendingResults && !moving && !resultsShown) {
             showResults();
         }
@@ -487,9 +564,17 @@ final class GameView extends BorderPane {
         renderer.render(g, cam, zoom, new IslandRenderer.FrameState(t, session.mood, hx, hy, facing, moving, frame, blink,
                 session.spec(), session.outfit, overlay, engine.consumedFood(), prints,
                 robot ? IslandRenderer.Actor.ROBOT : IslandRenderer.Actor.HERO, speech(), hint,
-                overlay == null ? -1 : aiPanel.algorithm()));
-        miniMap.draw(miniCanvas.getGraphicsContext2D(), cam, hx, hy, engine.consumedFood());
+                overlay == null ? -1 : aiPanel.algorithm(), monster(t)));
+        miniMap.draw(miniCanvas.getGraphicsContext2D(), cam, hx, hy, engine.consumedFood(), monsterCell());
         updateHud();
+    }
+
+    private IslandRenderer.Foe monster(double t) {
+        if (enemy == null) {
+            return null;
+        }
+        return new IslandRenderer.Foe(foeAnim.x(t), foeAnim.y(t), SafePlanner.dangerZone(engine.map(), enemy.position()),
+                foeAnim.moving(t), (int) Math.floor(t * 12), enemy.stunTurns() > 0, t - hitAt);
     }
 
     /** The line in the speech bubble, or null to stay quiet. */
@@ -497,11 +582,17 @@ final class GameView extends BorderPane {
         if (engine.status() != GameStatus.PLAYING) {
             return null;
         }
+        if (alert != null) {
+            return alert;
+        }
         String line = drawer.isOpen() ? aiPanel.narration() : "";
         if (line.isEmpty()) {
             return robot && engine.moves() == 0 ? "I am the AI Agent. Pick my brain: 1 BFS, 2 DFS, 3 Greedy, 4 A*." : null;
         }
-        return agent.state() == AgentController.State.READY ? line + " Press Enter to walk it." : line;
+        if (agent.state() != AgentController.State.READY) {
+            return line;
+        }
+        return line + " Press Enter to walk it." + (enemy == null ? "" : " (This preview ignores the monster.)");
     }
 
     private void updateHud() {

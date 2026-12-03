@@ -7,7 +7,9 @@ import com.surviveai.level.PlayableLevels;
 import com.surviveai.search.BreadthFirstSearch;
 import com.surviveai.search.GridSearchProblem;
 import com.surviveai.visual.Mood;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** What the player has chosen so far; shared by the menu, the survivor screen and the game. */
 public final class Session {
@@ -23,8 +25,27 @@ public final class Session {
     public Mode mode = Mode.PLAY;
     public Mood mood = Mood.GOLDEN;
 
+    /** The player's monster on/off choice per level; levels without a choice use the default. */
+    private final Map<Integer, Boolean> enemyChoice = new HashMap<>();
+
     public Session() {
         character = characters.size() > 1 ? characters.size() - 1 : 0;
+    }
+
+    /** Level 1 is a narrow maze with nowhere to dodge, so it never has the monster. */
+    public boolean enemyAvailable() {
+        return level > 0;
+    }
+
+    /** On by default on Level 4 only. */
+    public boolean enemyOn() {
+        return enemyAvailable() && enemyChoice.getOrDefault(level, level == 3);
+    }
+
+    public void toggleEnemy() {
+        if (enemyAvailable()) {
+            enemyChoice.put(level, !enemyOn());
+        }
     }
 
     /** Length of the shortest route from the start to the exit of the chosen level, found by BFS. */

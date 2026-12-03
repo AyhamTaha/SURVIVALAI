@@ -7,11 +7,13 @@ import com.surviveai.playback.SearchPlayback;
 import com.surviveai.render.ColorTheme;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.PathPreview;
+import com.surviveai.rules.SafePlanner;
 import com.surviveai.search.GridSearchProblem;
 import com.surviveai.search.SearchAlgorithm;
 import com.surviveai.search.SearchAlgorithms;
 import com.surviveai.search.SearchResult;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javafx.animation.AnimationTimer;
@@ -72,6 +74,8 @@ public final class AiPanel extends VBox {
     private String narration = "";
     private Consumer<SearchResult<Position>> onFinished = r -> { };
     private boolean reported;
+    private BooleanSupplier monster = () -> false;
+    private String routeNote;          // set while a route planned again during a walk is shown
 
     private SearchResult<Position> result;
     private SearchPlayback<Position> playback;
@@ -206,6 +210,32 @@ public final class AiPanel extends VBox {
         toggleRun();
     }
 
+    /**
+     * Shows a route that was planned again during a walk: its finished picture at once, without replaying it
+     * and without telling the listener.
+     */
+    public void showReplanned(SafePlanner.Plan plan, String message) {
+        pause();
+        result = plan.result();
+        playback = new SearchPlayback<>(result);
+        while (!playback.isFinished()) {
+            playback.step();
+        }
+        narrator = null;                   // the walk is not narrated cell by cell again
+        routeNote = plan.avoidedEnemy() ? " This route keeps clear of the monster." : " This route crosses the danger zone.";
+        reported = true;
+        narration = message;
+        addToLog(result.found() ? message + " New route: " + result.pathLength() + " moves, " + result.explored().size()
+                + " cells expanded." : message);
+        refresh();
+    }
+
+    /** Tells the panel whether a monster is on the island, so the preview can say it ignores it. */
+    public void setMonster(BooleanSupplier monster) {
+        this.monster = monster;
+        refresh();
+    }
+
     /** Called once each time a replay reaches its end. */
     public void setListener(Consumer<SearchResult<Position>> onFinished) {
         this.onFinished = onFinished;
@@ -236,6 +266,7 @@ public final class AiPanel extends VBox {
         playback = null;
         result = null;
         narrator = null;
+        routeNote = null;
         narration = "";
         reported = false;
         log.getChildren().clear();
@@ -296,7 +327,7 @@ public final class AiPanel extends VBox {
             pathValue.setText("-");
             timeValue.setText("-");
             energyValue.setText("-");
-            status.setText("Plans from the player's cell to the exit. Press Run or Step.");
+            status.setText("Plans from the player's cell to the exit. Press Run or Step." + ignoresMonster());
         } else {
             PlaybackSnapshot<Position> s = playback.snapshot();
             expandedValue.setText(s.expanded() + " / " + s.total());
@@ -312,6 +343,7 @@ public final class AiPanel extends VBox {
                 status.setText(s.current() == null ? "Start cell queued. Press Step."
                         : "Expanded (" + s.current().x() + ", " + s.current().y() + ")");
             }
+            status.setText(status.getText() + ignoresMonster());
         }
         boolean finishedFound = playback != null && playback.isFinished() && result.found();
         walkButton.setDisable(!finishedFound);
@@ -327,7 +359,7 @@ public final class AiPanel extends VBox {
         javafx.scene.paint.Color wave = ColorTheme.wave(algorithm());
         exploredIcon.setStyle("-fx-background-color: " + toCss(wave.darker()) + "; -fx-border-color: " + toCss(wave) + ";");
         frontierIcon.setStyle("-fx-background-color: white; -fx-background-radius: 7; -fx-border-radius: 7; -fx-border-width: 3; -fx-border-color: " + toCss(wave) + ";");
-        if (playback == null) {
+        if (playback == null || narrator == null) {
             return;
         }
         int at = playback.isFinished() ? playback.total() + 1 : playback.position();
@@ -336,6 +368,17 @@ public final class AiPanel extends VBox {
             return;
         }
         narration = line;
+        addToLog(line);
+    }
+
+    private String ignoresMonster() {
+        if (routeNote != null) {
+            return routeNote;
+        }
+        return monster.getAsBoolean() ? " This preview ignores the monster." : "";
+    }
+
+    private void addToLog(String line) {
         Label entry = new Label(line);
         entry.getStyleClass().add("ai-muted");
         entry.setWrapText(true);

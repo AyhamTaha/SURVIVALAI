@@ -148,3 +148,21 @@ AI Agent, every level and algorithm (result of walking the found path with the l
 
 Play mode: H marks the next cell for 2.5 s; a finished search waits for ENTER; a move key, R or a level change stops
 the walk; algorithm, hint and ENTER keys do nothing after the game is over.
+
+## Adventure upgrade — the red monster (2026-12-03)
+Turn-based monster (moves every second move, A* towards the walker, a touch costs 15 energy and stuns it for 3 turns).
+Automatic walks replan after it moves, first keeping out of its cell and the 4 cells around it, otherwise saying
+"No safe route. Taking the risk." Top bar toggle `ENEMY: ON/OFF` (default on for Level 4, unavailable on Level 1).
+The numbered search preview and Compare ignore the monster; the panel says so. This is repeated search on a changing
+map: it does not predict the monster and is not optimal against it.
+
+Off-screen harness (simulated time, not a human at the keyboard), AI Agent with the monster on:
+
+| Level | BFS | DFS | Greedy | A* |
+|---|---|---|---|---|
+| 2 | lost after 17 moves | lost after 17 | lost after 17 | lost after 17 |
+| 3 | won, 54 moves | lost after 46 | won, 50 | won, 48 |
+| 4 | lost after 26 | lost after 36 | won, 30 | won, 30 |
+
+An exhaustive search over all move sequences (throwaway tool) found a winning route on Levels 2, 3 and 4
+(32, 40 and 22 moves), so Level 2 with the monster is winnable by hand but very tight: it is off by default there.

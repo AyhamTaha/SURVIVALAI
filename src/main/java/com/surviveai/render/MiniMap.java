@@ -56,7 +56,9 @@ public final class MiniMap {
         return terrain.height() * CELL;
     }
 
-    public void draw(GraphicsContext g, Camera cam, double heroWorldX, double heroWorldY, Set<Position> consumed) {
+    /** @param enemy the monster's cell, or null */
+    public void draw(GraphicsContext g, Camera cam, double heroWorldX, double heroWorldY, Set<Position> consumed,
+                     Position enemy) {
         g.setImageSmoothing(false);
         g.drawImage(base, 0, 0);
         double k = CELL / 32.0;
@@ -70,6 +72,12 @@ public final class MiniMap {
         }
         g.setFill(Color.rgb(242, 193, 78));
         g.fillRect(map.exit().x() * CELL - 1, map.exit().y() * CELL - 1, 6, 6);
+        if (enemy != null) {
+            g.setFill(Color.WHITE);
+            g.fillRect(enemy.x() * CELL - 2, enemy.y() * CELL - 2, 8, 8);
+            g.setFill(Color.rgb(224, 40, 70));
+            g.fillRect(enemy.x() * CELL - 1, enemy.y() * CELL - 1, 6, 6);
+        }
         g.setFill(Color.rgb(46, 196, 182));
         g.fillRect(heroWorldX * k - 2, heroWorldY * k - 4, 5, 5);
         g.setStroke(Color.WHITE);

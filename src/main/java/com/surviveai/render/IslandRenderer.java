@@ -48,16 +48,28 @@ public final class IslandRenderer {
     public record FrameState(double time, Mood mood, double heroX, double heroY, Direction facing, boolean walking,
                              int frame, boolean blink, CharacterSpec spec, int outfit,
                              PlaybackSnapshot<Position> overlay, Set<Position> consumed, List<Footprint> footprints,
-                             Actor actor, String speech, Position hint, int algorithm) {
+                             Actor actor, String speech, Position hint, int algorithm, Foe foe) {
 
-        /** A plain frame: a hero, nothing said, no hint, no particular algorithm. */
+        /** A plain frame: a hero, nothing said, no hint, no particular algorithm, no monster. */
         public FrameState(double time, Mood mood, double heroX, double heroY, Direction facing, boolean walking,
                           int frame, boolean blink, CharacterSpec spec, int outfit,
                           PlaybackSnapshot<Position> overlay, Set<Position> consumed, List<Footprint> footprints) {
             this(time, mood, heroX, heroY, facing, walking, frame, blink, spec, outfit, overlay, consumed, footprints,
-                    Actor.HERO, null, null, -1);
+                    Actor.HERO, null, null, -1, null);
         }
     }
+
+    /**
+     * The monster this frame.
+     *
+     * @param zone   the cells the agent tries to avoid
+     * @param hitAge seconds since it last hit the walker; large when it has not
+     */
+    public record Foe(double x, double y, Set<Position> zone, boolean walking, int frame, boolean stunned,
+                      double hitAge) {}
+
+    private static final double SHAKE = .35;
+    private static final double FLASH = .45;
 
     /** Who is walking on the island. */
     public enum Actor { HERO, ROBOT }
@@ -143,6 +155,11 @@ public final class IslandRenderer {
         g.setImageSmoothing(false);
         g.setFill(Color.rgb(16, 36, 26));
         g.fillRect(0, 0, vw, vh);
+        Foe foe = st.foe();
+        if (foe != null && foe.hitAge() < SHAKE) {
+            double power = 4 * (1 - foe.hitAge() / SHAKE);
+            g.translate(Math.round(Math.sin(t * 91) * power), Math.round(Math.cos(t * 73) * power));
+        }
 
         // ground (the water ripples advance about four times per second), then swaying flowers
         blit(g, ground[(int) Math.floor(t * 4) & 3], cx, cy, vw, vh);
@@ -248,6 +265,9 @@ public final class IslandRenderer {
             double hover = robot && !st.walking() ? Math.round(Math.sin(t * 3)) : 0;
             draw(g, actor, st.heroX(), st.heroY() + hover, cx, cy);
         }));
+        if (foe != null) {
+            list.add(new Entry(foe.y(), () -> monster(g, t, foe, cx, cy)));
+        }
         list.sort((a, b) -> Double.compare(a.y(), b.y()));
         for (Entry e : list) {
             e.draw().run();
@@ -284,6 +304,13 @@ public final class IslandRenderer {
             }
         }
         lighting(g, t, vw, vh, st.mood(), cx, cy);
+        if (foe != null) {
+            danger(g, t, foe.zone(), cx, cy);
+            if (foe.hitAge() < FLASH) {
+                g.setFill(Color.rgb(230, 30, 50, .45 * (1 - foe.hitAge() / FLASH)));
+                g.fillRect(-8, -8, vw + 16, vh + 16);
+            }
+        }
         if (st.hint() != null) {
             hint(g, t, st.hint().x() * T - cx, st.hint().y() * T - cy);
         }
@@ -293,6 +320,40 @@ public final class IslandRenderer {
             bubble(g, st.speech(), (st.heroX() - cx) * zoom, (st.heroY() - cy - head) * zoom, (st.heroY() - cy) * zoom,
                     vw * zoom, vh * zoom, wave);
         }
+    }
+
+    private void monster(GraphicsContext g, double t, Foe foe, int cx, int cy) {
+        boolean hurt = foe.hitAge() < FLASH;
+        EnemySprites.Pose pose = hurt ? EnemySprites.Pose.HURT : foe.walking() ? EnemySprites.Pose.WALK : EnemySprites.Pose.IDLE;
+        int frame = Math.floorMod(foe.walking() || hurt ? foe.frame() : (int) Math.floor(t * 4), EnemySprites.frames(pose));
+        shadow(g, foe.x() - cx, foe.y() - cy, 30);
+        draw(g, img("enemy:" + pose + ":" + frame, () -> EnemySprites.frame(pose, frame)), foe.x(), foe.y(), cx, cy);
+        if (foe.stunned()) {
+            for (int i = 0; i < 3; i++) {     // dizzy stars circling its head
+                double angle = t * 5 + i * 2.1;
+                double x = Math.round(foe.x() - cx + Math.cos(angle) * 12), y = Math.round(foe.y() - cy - 36 + Math.sin(angle) * 4);
+                g.setFill(Color.rgb(70, 44, 0));
+                g.fillRect(x - 2, y - 2, 5, 5);
+                g.setFill(Color.rgb(255, 230, 90));
+                g.fillRect(x - 1, y - 1, 3, 3);
+            }
+        }
+    }
+
+    /** The cells the agent tries to avoid: a dashed red outline around each. */
+    private static void danger(GraphicsContext g, double t, Set<Position> zone, int cx, int cy) {
+        g.setLineWidth(2);
+        g.setLineDashes(5, 4);
+        g.setLineDashOffset(t * 10);
+        for (Position p : zone) {
+            double x = p.x() * T - cx, y = p.y() * T - cy;
+            g.setFill(Color.rgb(230, 40, 60, .14));
+            g.fillRect(x + 1, y + 1, T - 2, T - 2);
+            g.setStroke(Color.rgb(255, 82, 96, .9));
+            g.strokeRect(x + 2, y + 2, T - 4, T - 4);
+        }
+        g.setLineDashes();
+        g.setLineDashOffset(0);
     }
 
     /** A pulsing marker on the next cell worth stepping to. */
