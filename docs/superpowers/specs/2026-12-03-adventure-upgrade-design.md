@@ -30,9 +30,11 @@ Java 21, JavaFX 21, Maven, JUnit 5. Logic packages stay JavaFX-free. Public repo
 Pack: Ninja Adventure by Pixel-boy and AAA, CC0 (16x16). Only the files the game uses are copied into `src/main/resources/pack/` with its licence; credited in the README and an in-game credits line. The full download stays outside the repo.
 
 ## 1. Heroes
-- **Portraits (88x88)** made on the owner's machine from the reference photos by a small Java tool: cut out with a hand-set outline, downscale, sharpen, reduce to a ~40-colour palette, dark outline, ×4. Used in character select, HUD, dialogue and results.
-- **World heroes (about 32x48, drawn at half the pack pixel size):** big photo-derived head on a chunky body painted by code, with each person's outfit. 4-direction walk and idle. Front uses the photo head; **side and back heads are painted by code using colours sampled from the portrait**, so they will be less lifelike than the front.
-- Photos, outlines, portraits and heads are **local and git-ignored**. Without them the game uses a pack character as "Explorer".
+- **Stylised game characters, drawn entirely by code. No photo pixels.** (A first spike that shrank the photo heads was rejected by the owner: recognisable, but it looked pasted on.) The reference photos are only studied to choose each person's shapes and colours: hair, face, brows, eyes, beard, outfit.
+- **Portraits (about 88x92)** with cel shading and dark outlines, for character select, HUD, dialogue and results.
+- **World heroes (about 32x48, drawn at half the pack pixel size):** the same look in chibi form, with front, side and back views and a walk cycle.
+- The generic drawing code may be committed; each person's definition and any exported sprite stay **local and git-ignored**. Without them the game uses a pack character as "Explorer".
+- Honest limit: likeness comes from a handful of features, so it is a game version of the person, not a photograph.
 - The owner approves a prototype sheet before the heroes go into the game. No upload to any external or AI image service.
 
 ## 2. World and look
