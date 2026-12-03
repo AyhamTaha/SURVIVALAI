@@ -15,13 +15,13 @@ public final class PackObjects {
     public static Sprite of(Obj o, int variant, int frame) {
         int f = Math.floorMod(frame, 3), v = Math.abs(variant);
         return switch (o) {
-            case OAK -> swaying(cut(PackFile.NATURE, v % 3 == 0 ? 6 : 0, 0, 2, 2), f);
+            case OAK -> swaying(cut(PackFile.NATURE, v % 5 == 0 ? 6 : 0, 0, 2, 2), f);
             case PINE -> swaying(cut(PackFile.NATURE, 2, 0, 2, 2), f);
             case PALM -> swaying(cut(PackFile.DESERT, 10, 4, 2, 2), f);
-            case ROCK -> still(cut(PackFile.NATURE, 4 + v % 3, 14, 1, 1));
-            case BOULDER -> still(cut(PackFile.NATURE, 16, 8, 2, 2));
+            case ROCK -> still(cut(PackFile.NATURE, 17 + v % 3, 17, 1, 1));
+            case BOULDER -> still(cut(PackFile.NATURE, 15, 14, 2, 2));
             case BUSH -> still(cut(PackFile.NATURE, v % 4, 10, 1, 1));
-            case BOG -> still(cut(PackFile.NATURE, 8, 12, 1, 1));
+            case BOG -> still(bog(f));
             case STUMP -> still(cut(PackFile.NATURE, 4, 8, 1, 1));
             case TENT -> still(cut(PackFile.CAMP, 4, 0, 3, 3));
             case CRATE -> still(cut(PackFile.CAMP, 4, 8, 1, 1));
@@ -30,19 +30,30 @@ public final class PackObjects {
         };
     }
 
-    /** A berry bush with a nut on it: the food the player can eat. */
-    public static Sprite food() {
-        PixelCanvas c = new PixelCanvas(S, 20);
-        TileBlit.tile(c, PackFile.NATURE, 4, 17, 1, 1, 0, 4);
-        Sprite nut = PackAssets.load(PackFile.NUT);
-        // the nut sheet is larger than we need: sample it down into a 12x12 badge
-        for (int y = 0; y < 12; y++) {
-            for (int x = 0; x < 12; x++) {
-                int p = nut.argb()[(y * nut.height() / 12) * nut.width() + x * nut.width() / 12];
-                if ((p >>> 24) != 0) {
-                    c.px(x + 2, y, p);
-                }
+    /**
+     * A tree or boulder that stays inside its own cell, used where a taller one would hide the walkable cell behind it.
+     */
+    public static Sprite low(Obj o, int variant, int frame) {
+        Sprite full = of(o, variant, frame);
+        int w = full.width() / 2, h = full.height() / 2;
+        int[] px = new int[w * h];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                px[y * w + x] = full.argb()[y * 2 * full.width() + x * 2];
             }
+        }
+        return new Sprite(w, h, w / 2, h - 4, px);
+    }
+
+    /** A bush heavy with red berries: the food the player can eat. */
+    public static Sprite food() {
+        PixelCanvas c = cut(PackFile.NATURE, 1, 10, 1, 1);
+        int[][] berries = {{4, 5}, {9, 4}, {6, 9}, {11, 9}, {3, 11}};
+        for (int[] b : berries) {
+            c.rect(b[0] - 1, b[1], 4, 2, Argb.hex("#3a1620"));
+            c.rect(b[0], b[1] - 1, 2, 4, Argb.hex("#3a1620"));
+            c.rect(b[0], b[1], 2, 2, Argb.hex("#e0344a"));
+            c.px(b[0], b[1], Argb.hex("#ff9aa2"));
         }
         return still(c);
     }
@@ -99,6 +110,20 @@ public final class PackObjects {
         flame(c, 16 + lean, 20, 6, tall, Argb.hex("#e8461e"));
         flame(c, 16 + lean * .5, 20, 4, tall * .75, Argb.hex("#ff9a1e"));
         flame(c, 16, 20, 2, tall * .45, Argb.hex("#ffec6a"));
+        return c;
+    }
+
+    /** A murky puddle with rising bubbles. */
+    private static PixelCanvas bog(int frame) {
+        PixelCanvas c = new PixelCanvas(S, S);
+        c.ellipse(8, 11, 7.5, 4.5, Argb.hex("#2a3a2c"));
+        c.ellipse(8, 11, 6, 3.3, Argb.hex("#4c6a4e"));
+        c.ellipse(7, 10, 3, 1.2, Argb.hex("#6f8f62"));
+        int[][] bubbles = {{4, 11}, {10, 12}, {9, 9}};
+        int[] b = bubbles[frame];
+        c.rect(b[0], b[1] - 1, 2, 2, Argb.hex("#b9d89a"));
+        c.rect(12, 2 + frame, 1, 8 - frame, Argb.hex("#5a8a3a"));
+        c.rect(12, 1 + frame, 1, 2, Argb.hex("#8a5a32"));
         return c;
     }
 

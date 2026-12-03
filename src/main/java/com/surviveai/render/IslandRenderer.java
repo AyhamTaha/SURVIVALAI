@@ -7,15 +7,14 @@ import com.surviveai.model.Position;
 import com.surviveai.playback.PlaybackSnapshot;
 import com.surviveai.visual.Camera;
 import com.surviveai.visual.CharacterPainter;
-import com.surviveai.visual.Decor;
-import com.surviveai.visual.DecorItem;
 import com.surviveai.visual.Footprint;
+import com.surviveai.visual.Ground;
 import com.surviveai.visual.GroundLayer;
-import com.surviveai.visual.GroundPainter;
 import com.surviveai.visual.Mood;
 import com.surviveai.visual.Noise;
 import com.surviveai.visual.Obj;
-import com.surviveai.visual.ObjectSprites;
+import com.surviveai.visual.PackGround;
+import com.surviveai.visual.PackObjects;
 import com.surviveai.visual.Sprite;
 import com.surviveai.visual.TerrainMap;
 import java.util.ArrayList;
@@ -38,8 +37,8 @@ import javafx.scene.shape.StrokeLineJoin;
 
 /**
  * Draws one level in its island look. Rendering only: it reads the map, the terrain and the current state and never
- * changes any of them. The ground is painted once, the water is re-painted a few times per second, and all sprites
- * are painted lazily once and cached.
+ * changes any of them. The ground is painted once per water frame from the pack tiles, and all sprites are
+ * built lazily once and cached.
  */
 public final class IslandRenderer {
 
@@ -52,58 +51,56 @@ public final class IslandRenderer {
 
     private record Img(Image image, int ax, int ay) {}
 
-    private record Placed(double x, double y, Obj obj, int variant, boolean food, Position cell) {}
+    private record Placed(double x, double y, Obj obj, int variant, boolean food, Position cell, boolean low) {}
 
     private record Entry(double y, Runnable draw) {}
 
     private final TerrainMap terrain;
     private final GameMap map;
-    private final GroundLayer ground;
-    private final List<DecorItem> animatedDecor = new ArrayList<>();
-    private final WritableImage groundImg;
-    private final WritableImage waterImg;
-    private final int[] waterPx;
-    private double lastWater = -1;
+    private final int worldW;
+    private final int worldH;
+    /** The whole ground, painted once for each of the four water animation frames. */
+    private final WritableImage[] ground = new WritableImage[4];
+    private final List<Position> flowers = new ArrayList<>();
     private final Map<String, Img> cache = new HashMap<>();
     private final List<Placed> placed = new ArrayList<>();
 
     public IslandRenderer(GameMap map, TerrainMap terrain) {
         this.map = map;
         this.terrain = terrain;
-        this.ground = GroundPainter.paint(terrain);
-        List<DecorItem> decor = Decor.generate(terrain);
-        Decor.bake(ground, decor);
-        for (DecorItem d : decor) {
-            if (d.kind().animated()) {
-                animatedDecor.add(d);
-            }
+        this.worldW = terrain.width() * T;
+        this.worldH = terrain.height() * T;
+        for (int f = 0; f < ground.length; f++) {
+            ground[f] = new WritableImage(worldW, worldH);
+            ground[f].getPixelWriter().setPixels(0, 0, worldW, worldH, PixelFormat.getIntArgbInstance(), PackGround.paint(terrain, f), 0, worldW);
         }
-        int pw = ground.width(), ph = ground.height();
-        groundImg = new WritableImage(pw, ph);
-        groundImg.getPixelWriter().setPixels(0, 0, pw, ph, PixelFormat.getIntArgbInstance(), ground.argb(), 0, pw);
-        waterImg = new WritableImage(pw, ph);
-        waterPx = new int[pw * ph];
         for (int y = 0; y < terrain.height(); y++) {
             for (int x = 0; x < terrain.width(); x++) {
                 Obj o = terrain.object(x, y);
                 int s = (int) Math.floor(Noise.hash(x, y, 63) * 8);
-                double jx = o == Obj.TENT || o == Obj.FIRE || o == Obj.CRATE ? 0 : Math.floor((Noise.hash(x, y, 61) - .5) * 9);
-                double jy = o == Obj.TENT || o == Obj.FIRE || o == Obj.CRATE ? 2 : Math.floor((Noise.hash(x, y, 62) - .5) * 5);
+                boolean tall = o == Obj.OAK || o == Obj.PINE || o == Obj.PALM || o == Obj.BOULDER;
+                // a tall sprite below a walkable cell would hide it, and the search drawn on it
+                boolean low = tall && y > 0 && terrain.object(x, y - 1) == Obj.NONE && terrain.ground(x, y - 1) != Ground.WATER;
+                boolean fixed = low || o == Obj.TENT || o == Obj.FIRE || o == Obj.CRATE || o == Obj.BOG;
+                double jx = fixed ? 0 : Math.floor((Noise.hash(x, y, 61) - .5) * 9);
+                double jy = fixed ? 0 : Math.floor((Noise.hash(x, y, 62) - .5) * 5);
                 if (o != Obj.NONE) {
-                    placed.add(new Placed(x * T + 16 + jx, y * T + 28 + jy, o, s, false, new Position(x, y)));
+                    placed.add(new Placed(x * T + 16 + jx, y * T + 28 + jy, o, s, false, new Position(x, y), low));
                 } else if (terrain.hasFood(x, y)) {
-                    placed.add(new Placed(x * T + 16, y * T + 28, Obj.BUSH, 0, true, new Position(x, y)));
+                    placed.add(new Placed(x * T + 16, y * T + 28, Obj.BUSH, 0, true, new Position(x, y), false));
+                } else if (terrain.ground(x, y) == Ground.MEADOW && Noise.hash(x, y, 64) < .14) {
+                    flowers.add(new Position(x, y));
                 }
             }
         }
     }
 
     public int worldWidth() {
-        return ground.width();
+        return worldW;
     }
 
     public int worldHeight() {
-        return ground.height();
+        return worldH;
     }
 
     // ---------------------------------------------------------------- image cache
@@ -134,23 +131,15 @@ public final class IslandRenderer {
         g.setFill(Color.rgb(16, 36, 26));
         g.fillRect(0, 0, vw, vh);
 
-        // ground and water
-        if (t - lastWater > .1 || lastWater < 0) {
-            GroundPainter.paintWater(ground, t, waterPx);
-            waterImg.getPixelWriter().setPixels(0, 0, ground.width(), ground.height(), PixelFormat.getIntArgbInstance(), waterPx, 0, ground.width());
-            lastWater = t;
-        }
-        blit(g, waterImg, cx, cy, vw, vh);
-        blit(g, groundImg, cx, cy, vw, vh);
-
-        // animated ground details
-        for (DecorItem d : animatedDecor) {
-            if (d.x() < cx - 12 || d.x() > cx + vw + 12 || d.y() < cy - 12 || d.y() > cy + vh + 14) {
+        // ground (the water ripples advance about four times per second), then swaying flowers
+        blit(g, ground[(int) Math.floor(t * 4) & 3], cx, cy, vw, vh);
+        for (Position f : flowers) {
+            double x = f.x() * T + 8 + Noise.hash(f.x(), f.y(), 65) * 16, y = f.y() * T + 14 + Noise.hash(f.x(), f.y(), 66) * 16;
+            if (x < cx - 12 || x > cx + vw + 12 || y < cy - 12 || y > cy + vh + 14) {
                 continue;
             }
-            int frame = new int[] {0, 1, 0, 2}[(int) Math.floor(t * 2.2 + d.x() * .07) & 3];
-            Img im = img("decor:" + d.kind() + ":" + d.color() + ":" + frame, () -> Decor.sprite(d, frame));
-            draw(g, im, d.x(), d.y(), cx, cy);
+            int frame = (int) Math.floor(t * 2.2 + f.x() * .7 + f.y()) & 3;
+            draw(g, img("flower:" + frame, () -> PackObjects.flower(frame)), x, y, cx, cy);
         }
         // footprints
         for (Footprint f : st.footprints()) {
@@ -191,12 +180,16 @@ public final class IslandRenderer {
 
         // y-sorted objects, dock, boat, flag, hero
         List<Entry> list = new ArrayList<>();
-        int frame3 = (int) Math.floor(t * 2.4) % 3;
+        int frame3 = (int) Math.floor(t * 6) % 3;
+        int flagFrame = (int) Math.floor(t * 6) % 4;
         for (Placed p : placed) {
             if (p.x() < cx - 70 || p.x() > cx + vw + 70 || p.y() < cy - 10 || p.y() > cy + vh + 100) continue;
             if (p.food()) {
                 if (st.consumed().contains(p.cell())) continue;
-                list.add(new Entry(p.y(), () -> draw(g, img("food", ObjectSprites::foodBush), p.x(), p.y(), cx, cy)));
+                list.add(new Entry(p.y(), () -> {
+                    shadow(g, p.x() - cx, p.y() - cy, 26);
+                    draw(g, img("food", PackObjects::food), p.x(), p.y() + Math.sin(t * 2.5 + p.x()) * 1.2, cx, cy);
+                }));
                 continue;
             }
             int fr = switch (p.obj()) {
@@ -207,7 +200,9 @@ public final class IslandRenderer {
             };
             boolean tree = p.obj() == Obj.OAK || p.obj() == Obj.PINE || p.obj() == Obj.PALM;
             list.add(new Entry(p.y(), () -> {
-                Img im = img("obj:" + p.obj() + ":" + p.variant() + ":" + fr, () -> ObjectSprites.of(p.obj(), p.variant(), fr));
+                Img im = img("obj:" + p.obj() + ":" + p.variant() + ":" + fr + ":" + p.low(),
+                        () -> p.low() ? PackObjects.low(p.obj(), p.variant(), fr) : PackObjects.of(p.obj(), p.variant(), fr));
+                shadow(g, p.x() - cx, p.y() - cy, p.low() ? 26 : shadowWidth(p.obj()));
                 // A tree standing in front of the hero fades so he stays visible (look only, no game effect).
                 boolean covers = tree && p.y() > st.heroY()
                         && p.x() - im.ax() < st.heroX() + 10 && p.x() - im.ax() + im.image().getWidth() > st.heroX() - 10
@@ -220,11 +215,11 @@ public final class IslandRenderer {
         double ex = map.exit().x() * T + 16, ey = map.exit().y() * T + 16;
         if (terrain.hasDock()) {
             int dx = terrain.exitDx(), dy = terrain.exitDy();
-            draw(g, img("dock:" + dx + ":" + dy, () -> ObjectSprites.dock(dx, dy)), ex, ey, cx, cy);
-            double bx = ex + dx * ObjectSprites.BOAT_OFFSET, by = ey + dy * ObjectSprites.BOAT_OFFSET + Math.sin(t * 1.8) * 1.2;
-            list.add(new Entry(by + 8, () -> draw(g, img("boat:" + frame3, () -> ObjectSprites.boat(frame3)), bx, by + 8, cx, cy)));
+            draw(g, img("dock:" + dx + ":" + dy, () -> PackObjects.dock(dx, dy)), ex, ey, cx, cy);
+            double bx = ex + dx * PackObjects.BOAT_OFFSET, by = ey + dy * PackObjects.BOAT_OFFSET + Math.sin(t * 1.8) * 1.2;
+            list.add(new Entry(by + 8, () -> draw(g, img("boat:" + frame3, () -> PackObjects.boat(frame3)), bx, by + 8, cx, cy)));
         } else {
-            list.add(new Entry(ey + 12, () -> draw(g, img("flag:" + frame3, () -> ObjectSprites.flag(frame3)), ex - 4, ey + 12, cx, cy)));
+            list.add(new Entry(ey + 12, () -> draw(g, img("flag:" + flagFrame, () -> PackObjects.flag(flagFrame)), ex - 4, ey + 12, cx, cy)));
         }
         String heroKey = "hero:" + st.spec().id() + ":" + st.outfit() + ":" + st.facing() + ":" + st.walking() + ":" + st.frame() + ":" + st.blink();
         list.add(new Entry(st.heroY(), () -> {
@@ -279,6 +274,23 @@ public final class IslandRenderer {
         g.drawImage(img, sx, sy, ex - sx, ey - sy, sx - cx, sy - cy, ex - sx, ey - sy);
     }
 
+    private static double shadowWidth(Obj o) {
+        return switch (o) {
+            case TENT -> 84;
+            case OAK, PINE, BOULDER -> 48;
+            case PALM -> 28;
+            case ROCK, CRATE, STUMP, FIRE -> 30;
+            case BUSH, BOG, NONE -> 0;
+        };
+    }
+
+    private static void shadow(GraphicsContext g, double x, double y, double width) {
+        if (width > 0) {
+            g.setFill(Color.rgb(14, 30, 14, .25));
+            g.fillOval(Math.round(x - width / 2), Math.round(y - 3), width, 8);
+        }
+    }
+
     private void ambient(GraphicsContext g, double t, int cx, int cy, int vw, int vh, Mood mood) {
         if (mood == Mood.NIGHT) return;
         for (int i = 0; i < 5; i++) {
@@ -304,7 +316,7 @@ public final class IslandRenderer {
         // soft cloud shadows drifting over the island
         g.setGlobalBlendMode(BlendMode.MULTIPLY);
         for (int i = 0; i < 3; i++) {
-            double x = ((t * 7 + i * 340) % (ground.width() + 400)) - 200 - cx, y = 180 + i * 150 - cy;
+            double x = ((t * 7 + i * 340) % (worldW + 400)) - 200 - cx, y = 180 + i * 150 - cy;
             g.setFill(new RadialGradient(0, 0, x, y, 110, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.rgb(150, 158, 185)), new Stop(1, Color.WHITE)));
             g.fillOval(x - 110, y - 70, 220, 140);
@@ -313,7 +325,7 @@ public final class IslandRenderer {
         switch (mood) {
             case GOLDEN -> {
                 g.setGlobalBlendMode(BlendMode.SOFT_LIGHT);
-                g.setFill(Color.rgb(255, 170, 70, .5));
+                g.setFill(Color.rgb(255, 170, 70, .3));
                 g.fillRect(0, 0, vw, vh);
                 g.setGlobalBlendMode(BlendMode.SRC_OVER);
                 g.setFill(Color.rgb(255, 230, 160, .055));

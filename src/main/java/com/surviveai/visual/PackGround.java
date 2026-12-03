@@ -13,6 +13,9 @@ public final class PackGround {
     private static final int S = TileBlit.S;
     private static final int GRASS_EDGE = Argb.hex("#aabc3a");
     private static final int FOREST_EDGE = Argb.hex("#76a334");
+    private static final int GLINT = Argb.hex("#c8f4fa");
+    private static final int MOSS = Argb.hex("#4c6a34");
+    private static final int MOSS_LIGHT = Argb.hex("#769a3c");
 
     public static int[] paint(TerrainMap t, int waterFrame) {
         PixelCanvas c = new PixelCanvas(t.width() * S, t.height() * S);
@@ -58,8 +61,9 @@ public final class PackGround {
                 auto(c, PackFile.FLOOR, 0, 7, t, x, y, g -> g == Ground.DIRT);
             }
             case SWAMP -> {
-                floor(c, 11, 12, px, py);
-                auto(c, PackFile.FLOOR, 11, 7, t, x, y, g -> g == Ground.SWAMP || g == Ground.WATER);
+                floor(c, 0, 12, px, py);
+                auto(c, PackFile.FLOOR, 0, 7, t, x, y, g -> g == Ground.SWAMP || g == Ground.WATER || g == Ground.DIRT);
+                moss(c, x, y);
             }
             case WATER -> water(c, t, x, y, frame);
         }
@@ -78,9 +82,25 @@ public final class PackGround {
         floor(c, 0, beach ? 5 : 12, px, py);
         auto(c, PackFile.WATER, 0, beach ? 0 : 6, t, x, y, g -> g == Ground.WATER);
         double r = Noise.hash(x, y, 91);
-        if (r < .4) {
-            int f = (frame + (int) (r * 40)) % 4;
-            TileBlit.tile(c, PackFile.RIPPLES, f, 0, 1, 1, px, py);
+        if (r < .45) {
+            // a short glint that drifts sideways and fades through the four frames
+            int phase = (frame + (int) (r * 40)) % 4;
+            int gx = px + 2 + (int) (Noise.hash(x, y, 92) * 7) + phase, gy = py + 3 + (int) (Noise.hash(x, y, 93) * 10);
+            int length = phase == 3 ? 2 : 3 + phase;
+            for (int i = 0; i < length; i++) {
+                if (c.get(gx + i, gy) == c.get(px + 8, py + 8)) {
+                    c.px(gx + i, gy, GLINT);
+                }
+            }
+        }
+    }
+
+    /** Wet green patches that tell swamp mud apart from a dry path. */
+    private static void moss(PixelCanvas c, int x, int y) {
+        for (int i = 0; i < 4; i++) {
+            int mx = x * S + 2 + (int) (Noise.hash(x, y, 120 + i) * 11), my = y * S + 2 + (int) (Noise.hash(x, y, 130 + i) * 11);
+            c.rect(mx, my, 3, 2, MOSS);
+            c.rect(mx + 1, my - 1, 2, 1, MOSS_LIGHT);
         }
     }
 

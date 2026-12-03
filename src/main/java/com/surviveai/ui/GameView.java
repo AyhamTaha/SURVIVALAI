@@ -69,7 +69,7 @@ final class GameView extends BorderPane {
     private Direction facing = Direction.DOWN;
     private final Deque<Direction> held = new ArrayDeque<>();
     private final Deque<Direction> walkQueue = new ArrayDeque<>();
-    private int zoom = 3;
+    private int zoom = 2;
     private boolean follow = true;
     private boolean pendingResults;
     private boolean resultsShown;
@@ -218,7 +218,7 @@ final class GameView extends BorderPane {
         miniCanvas.setWidth(miniMap.width());
         miniCanvas.setHeight(miniMap.height());
         cam.setWorld(renderer.worldWidth(), renderer.worldHeight());
-        cam.setMargin(40);
+        cam.setMargin(110);
         anim = new MoveAnimator(cellX(engine.player()), cellY(engine.player()));
         facing = Direction.DOWN;
         prints.clear();

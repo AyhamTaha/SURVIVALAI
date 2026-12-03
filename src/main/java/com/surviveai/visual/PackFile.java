@@ -7,7 +7,6 @@ public enum PackFile {
     NATURE("tiles/TilesetNature.png"),
     DESERT("tiles/TilesetDesert.png"),
     CAMP("tiles/tileset_camp.png"),
-    NUT("items/Nut.png"),
     RIPPLES("anim/Ripples.png"),
     FLOWERS("anim/Flowers.png"),
     FLAG_RED("anim/FlagRed.png"),

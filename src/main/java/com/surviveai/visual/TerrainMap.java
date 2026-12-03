@@ -80,7 +80,7 @@ public final class TerrainMap {
 
     /**
      * Derives a look for any text-map level: dense wall regions become forest (pines and oaks, some rocks),
-     * open regions meadow, narrow corridors a dirt trail. Deterministic for a given map and seed.
+     * enclosed walkable cells a dirt trail, open regions meadow. Deterministic for a given map and seed.
      */
     public static TerrainMap derive(GameMap map, int seed) {
         int w = map.width(), h = map.height();
@@ -112,8 +112,7 @@ public final class TerrainMap {
                         o[i] = r < .22 ? Obj.ROCK : r < .3 ? Obj.BOULDER : r2 < .5 ? Obj.OAK : Obj.PINE;
                     }
                 } else {
-                    int open = map.neighbors(p).size();
-                    g[i] = open <= 2 && walls > 11 ? Ground.DIRT : walls > 13 ? Ground.FOREST : Ground.MEADOW;
+                    g[i] = walls > 11 ? Ground.DIRT : Ground.MEADOW;
                     tr[i] = g[i] == Ground.DIRT;
                     f[i] = map.tileAt(p) == TileType.FOOD;
                 }
