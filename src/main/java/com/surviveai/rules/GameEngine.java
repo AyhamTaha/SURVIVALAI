@@ -119,6 +119,20 @@ public final class GameEngine {
         return MoveResult.MOVED;
     }
 
+    /** Takes energy away from outside a move (the monster's bite); at zero the run is lost. Ignored once the game is over. */
+    public void damage(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("damage must not be negative");
+        }
+        if (status != GameStatus.PLAYING) {
+            return;
+        }
+        energy -= amount;
+        if (energy <= 0) {
+            status = GameStatus.LOST;
+        }
+    }
+
     /** Puts the player back on the start cell, refills energy, restores all food, clears counters. */
     public void reset() {
         player = map.start();
