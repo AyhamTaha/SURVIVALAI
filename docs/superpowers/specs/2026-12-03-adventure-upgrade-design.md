@@ -33,7 +33,7 @@ Pack: Ninja Adventure by Pixel-boy and AAA, CC0 (16x16). Only the files the game
 - **Portraits (88x88)** made on the owner's machine from the reference photos by a small Java tool: cut out with a hand-set outline, downscale, sharpen, reduce to a ~40-colour palette, dark outline, ×4. Used in character select, HUD, dialogue and results.
 - **World heroes (about 32x48, drawn at half the pack pixel size):** big photo-derived head on a chunky body painted by code, with each person's outfit. 4-direction walk and idle. Front uses the photo head; **side and back heads are painted by code using colours sampled from the portrait**, so they will be less lifelike than the front.
 - Photos, outlines, portraits and heads are **local and git-ignored**. Without them the game uses a pack character as "Explorer".
-- Approved in a prototype sheet only after the owner sees it. No upload to any external or AI image service.
+- The owner approves a prototype sheet before the heroes go into the game. No upload to any external or AI image service.
 
 ## 2. World and look
 - Terrain from pack tiles with auto-tiled edges (water, sand, dirt, swamp) so no hard squares; trees, rocks, palms, camp, dock and boat; animated water, waterfall, flowers and flags.
