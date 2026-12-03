@@ -729,10 +729,16 @@ final class GameView extends BorderPane {
         return b;
     }
 
-    /** Results screen: all four algorithms on the same problem, from the player's cell to the exit. */
+    /** Where a comparison starts: the running game, or a fresh one once the player already reached an end. */
+    static GameEngine comparisonStart(PlayableLevel level, GameEngine game) {
+        return game.status() == GameStatus.PLAYING ? game : level.newEngine();
+    }
+
+    /** Results screen: all four algorithms on the same problem, from that start to the exit, without the monster. */
     private void compareAlgorithms() {
-        var map = engine.map();
-        GridSearchProblem problem = new GridSearchProblem(map, engine.player(), map.exit());
+        GameEngine from = comparisonStart(level, engine);
+        var map = from.map();
+        GridSearchProblem problem = new GridSearchProblem(map, from.player(), map.exit());
         ComparisonReport report = new BenchmarkRunner().run(problem, SearchAlgorithms.all());
         Map<String, String> checks = new HashMap<>();
         for (SearchAlgorithm algo : SearchAlgorithms.all()) {
@@ -741,15 +747,15 @@ final class GameView extends BorderPane {
                 checks.put(algo.name(), "no path");
                 continue;
             }
-            PathPreview p = engine.preview(r.path());
+            PathPreview p = from.preview(r.path());
             checks.put(algo.name(), switch (p.status()) {
                 case WON -> "survives, " + p.energyLeft() + " energy left";
                 case LOST -> "runs out after " + p.movesMade() + " moves";
                 case PLAYING -> "-";
             });
         }
-        Position s = engine.player(), e = map.exit();
+        Position s = from.player(), e = map.exit();
         ResultsWindow.show(level.name() + ": from (" + s.x() + ", " + s.y() + ") to (" + e.x() + ", " + e.y() + ")   energy "
-                + engine.energy() + " / " + engine.maxEnergy(), report, checks, stylesheet);
+                + from.energy() + " / " + from.maxEnergy(), report, checks, stylesheet);
     }
 }
