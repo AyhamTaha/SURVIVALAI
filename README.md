@@ -17,6 +17,14 @@ Command-line benchmark of the algorithms on levels 1-3 (after `.\mvnw.cmd test` 
 java -cp target/classes com.surviveai.metrics.BenchmarkCli
 ```
 
+Search traces on a small 5x4 example (used in the course report), one table row per expansion:
+```
+java -cp target/classes com.surviveai.metrics.TraceCli
+java -cp target/classes com.surviveai.metrics.TraceCli A*
+java -cp target/classes com.surviveai.metrics.TraceCli tests
+```
+A second argument runs one algorithm on your own map file (`#` wall, `.` floor, `S` start, `E` exit).
+
 ## Docs
 `docs/PROJECT_PLAN.md`, `ARCHITECTURE.md`, `AI_ALGORITHMS.md`, `GAME_DESIGN.md`, `UI_UX_GUIDELINES.md`, `TESTING_STRATEGY.md`, `DEVELOPMENT_ENVIRONMENT.md`, `PROGRESS.md`, `IMPROVEMENT_BACKLOG.md`, `DEMO_GUIDE.md`, `MANUAL_CHECKLIST.md`, `PROFESSOR_QA.md`, `ASSET_SPEC.md`, `VISUAL_CONCEPTS.md`.
 

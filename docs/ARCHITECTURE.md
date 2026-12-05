@@ -10,8 +10,8 @@ Package root `com.surviveai`. Dependency direction: `ui` → `render`/`playback`
 | `search` | `SearchProblem<S>`, `SearchAlgorithm`, `SearchResult`, `SearchStep`, `GridSearchProblem`, `BreadthFirstSearch`, `DepthFirstSearch`, `GreedyBestFirstSearch`, `AStarSearch`, `SearchAlgorithms.all()` |
 | `heuristic` | `Heuristic`, `ManhattanHeuristic` |
 | `rules` | `GameEngine` (single source of truth for energy, food, moves, win/lose), `GameRules`, `GameStatus`, `MoveResult`, `PathPreview`, `Stars`, `LossReason`; the monster: `EnemyController`, `EnemySpawn`, `SafePlanner` |
-| `playback` | `SearchPlayback` + `PlaybackSnapshot` (step / run / pause / reset over recorded `SearchStep`s), `SearchNarrator` (explains each step), `AgentController` (search, ready, walk; whether move keys steer), `WalkSpeed`, `WalkRemark` (what the walker says when it replans) |
-| `metrics` | `BenchmarkRunner`, `ComparisonReport`, `AlgorithmStats`, `BenchmarkCli` |
+| `playback` | `SearchPlayback` + `PlaybackSnapshot` (step / run / pause / reset over recorded `SearchStep`s), `SearchNarrator` (explains each step), `AgentController` (search, ready, walk; whether move keys steer), `WalkSpeed`, `WalkRemark` (what the walker says when it replans), `SearchTrace` (trace table of a recorded search) |
+| `metrics` | `BenchmarkRunner`, `ComparisonReport`, `AlgorithmStats`, `BenchmarkCli`, `TraceCli` (console traces and special test cases) |
 | `level` | `Level`/`Levels` (text maps + rules), `PlayableLevel`/`PlayableLevels` (adds the terrain look; level 4 = generated island) |
 | `visual` | Pure-Java pixel work: pack loading (`PackFile`, `PackAssets`), terrain (`PackGround`, `Autotile`, `PackObjects`), heroes (`HeroLook`, `PortraitPainter`, `CharacterPainter`, `Brush`), `IslandGenerator`, `TerrainMap`, `Camera`, `MoveAnimator`, `Footprint`, `Mood`, `Weather` |
 | `character` | `CharacterSpec`/`CharacterSpecs` (generic hair/beard/outfit styles; per-person files are local), legacy `CharacterStyle`/`Characters` |

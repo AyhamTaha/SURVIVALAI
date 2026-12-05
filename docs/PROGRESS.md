@@ -231,3 +231,10 @@ paths 40 / 28 / 40 (equal to BFS), expansions 1999 / 6260 / 36258. Off-screen sc
 level 4 with the monster, like BFS; the other four give the same results as before; no box overlap at 964-1900 px.
 Known: on level 3 with the monster switched on, IDS replanning takes roughly 50-130 ms, which may show as a small
 stutter. Not checked: a person at the real window.
+
+## Search traces for the course report (2026-12-05)
+`TraceCli` prints, for each algorithm, a trace table on the small map `maps/example.txt`, the path, its actions and
+cost, expanded nodes and search time; `tests` runs start = goal, invalid input, unreachable goal and the loop in the
+example. The search classes are unchanged: `SearchTrace` rebuilds the frontier from the recorded events and fails if
+it disagrees with the real search (checked for every level and algorithm). `mvnw.cmd -B test`: 272 tests, 0
+failures.
