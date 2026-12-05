@@ -208,3 +208,16 @@ How To Play, pause menu on Esc / MENU, robot speed, a reason on the loss card, s
 pause, speed, all 4 levels x 4 algorithms (same results as before), player mode, and screenshots at 1320x780 and the
 smallest window. Not checked: a person at the real window. Known: at the smallest window the top-left card and the top
 bar overlap (this layout is unchanged).
+
+## Final check before submission (2026-12-05)
+- Fresh clone (no personal character files): `.\mvnw.cmd -B clean test`, 240 tests, 0 failures. `BenchmarkCli` path
+  lengths and expanded-cell counts equal the table in `AI_ALGORITHMS.md` (levels 1-3).
+- Code review by the author (no independent reviewer): `search`, `model`, `map`, `rules`, `heuristic`, `metrics`,
+  `playback`, `visual` import no JavaFX; the four searches match their documented guarantees.
+- Fixed: below about 1150 px of window width the floating boxes covered each other; picking another algorithm in the panel list
+  during a walk left the robot walking on the old plan; a monster hit during an automatic walk was not said.
+- `.\mvnw.cmd -B test`: 243 tests, 0 failures. Off-screen script: all 4 levels x 4 algorithms (same results as
+  before), monster on for levels 2-4 (level 2: all four lose; level 3: DFS loses; level 4: BFS and DFS lose),
+  controls, pause, speed, player mode, no box overlap at 964, 1100, 1320 and 1900 px wide.
+- Not checked: a person at the real window, sound by ear, the presentation machine. Known and left as is: the old
+  prototype classes listed in `ARCHITECTURE.md` are unused; the H hint disappears after one automatic step.

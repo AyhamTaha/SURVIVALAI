@@ -94,4 +94,18 @@ class AgentControllerTest {
         assertTrue(a.enter());
         assertFalse(a.enter());
     }
+
+    @Test
+    void pickingAnotherBrainStopsTheCurrentPlan() {
+        AgentController a = new AgentController(true);
+        a.choose(0, false);
+        a.searchFinished(true);
+        assertFalse(a.brainChanged(0), "the same brain keeps walking");
+        assertEquals(State.WALKING, a.state());
+        assertTrue(a.brainChanged(3));
+        assertEquals(State.IDLE, a.state());
+        assertEquals(3, a.algorithm(), "hints and buttons follow the new choice");
+        assertFalse(a.brainChanged(1), "nothing to stop while idle");
+        assertEquals(1, a.algorithm());
+    }
 }

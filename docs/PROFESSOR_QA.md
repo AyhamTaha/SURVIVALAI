@@ -16,7 +16,7 @@
 
 **8. Does the art affect the AI?** No. Logic works on `GameMap`; `TerrainMap` and renderers are derived views. Water and obstacles are walls, bushes are food. A test checks the island is solvable and a BFS path is survivable.
 
-**9. How is the code tested?** 240 JUnit 5 tests: contract tests run on all four algorithms, hand-traced BFS/DFS examples, a seeded random cross-check (BFS and A* lengths agree), rules, monster rules and replanning (including a corridor with no safe route, and an A* agent escaping level 4), narration (the path it rebuilds equals the algorithm's path), playback, metrics, levels, painters, camera. JavaFX screens were checked with off-screen screenshots; there are no automated UI tests.
+**9. How is the code tested?** 243 JUnit 5 tests: contract tests run on all four algorithms, hand-traced BFS/DFS examples, a seeded random cross-check (BFS and A* lengths agree), rules, monster rules and replanning (including a corridor with no safe route, and an A* agent escaping level 4), narration (the path it rebuilds equals the algorithm's path), playback, metrics, levels, painters, camera. JavaFX screens were checked with off-screen screenshots; there are no automated UI tests.
 
 **10. What are the limitations?** Position-only planning (energy and food are not part of the search); the monster is not predicted; with the monster on, level 2 is very hard (the AI Agent loses with all four, although a winning route exists); 4 levels (3 text maps + 1 generated island); heroes are stylised game characters, so likeness is limited; no music (the art pack's music is OGG, which JavaFX cannot play); some unused prototype classes remain; no automated UI tests; timings are indicative only.
 

@@ -15,8 +15,8 @@
 | M6 | Search visualization and playback controls (incl. optional in-game AI panel, see DESIGN_PROPOSAL §6–7) | Done |
 | M7 | Food, energy, win/lose rules | Done (resource-aware planning declined by owner) |
 | M8 | Comparison and metrics screen | Done |
-| M9 | UI polish, assets, character selection | In progress: part 1 (pixel-art vertical slice with the Ayham hero) done, awaiting owner review |
-| M10 | Regression, code review, final docs, demo guide | Pending |
+| M9 | UI polish, assets, character selection | Done (approved by the owner 2026-12-05) |
+| M10 | Regression, code review, final docs, demo guide | Done (see PROGRESS, final check); owner runs MANUAL_CHECKLIST before submitting |
 
 ## Visual direction gate
 Final look = polished modern 2D survival game with the four team characters (see UI_UX_GUIDELINES). The current grid view is a prototype and is not rebuilt without an approved design proposal. Proposal due at the start of M6; polish and asset work in M9.

@@ -42,6 +42,22 @@ public final class AgentController {
         return true;
     }
 
+    /**
+     * Another algorithm was picked without starting it (the panel's list). A plan or walk made with the previous one
+     * stops, so the walker never mixes two brains.
+     *
+     * @return true when there was something to stop
+     */
+    public boolean brainChanged(int index) {
+        if (index == algorithm || index < 0 || index >= ALGORITHMS) {
+            return false;
+        }
+        boolean active = state != State.IDLE;
+        algorithm = index;
+        state = State.IDLE;
+        return active;
+    }
+
     public void searchFinished(boolean found) {
         if (state == State.SEARCHING) {
             state = !found ? State.IDLE : autoWalk ? State.WALKING : State.READY;

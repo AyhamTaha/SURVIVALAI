@@ -1,6 +1,6 @@
 # Testing Strategy
 
-JUnit 5 via `.\mvnw.cmd test`. Algorithm/model/rules tests are plain Java (no JavaFX). UI checked manually with a documented checklist.
+JUnit 5 via `.\mvnw.cmd test`. Algorithm/model/rules tests are plain Java (no JavaFX). UI checked manually with `docs/MANUAL_CHECKLIST.md`.
 
 ## Algorithm tests (each algorithm)
 valid path; no path; blocked start; blocked goal; start = goal; empty/malformed map; boundaries; multiple paths; equal-cost paths (deterministic tie-break); not-found still reports explored nodes.

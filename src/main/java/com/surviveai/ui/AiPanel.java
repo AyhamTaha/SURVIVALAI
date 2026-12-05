@@ -15,6 +15,7 @@ import com.surviveai.search.SearchResult;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import javafx.animation.AnimationTimer;
 import javafx.scene.control.Button;
@@ -77,7 +78,8 @@ public final class AiPanel extends VBox {
     private BooleanSupplier monster = () -> false;
     private String routeNote;          // set while a route planned again during a walk is shown
     private Runnable onSearch = () -> { };
-    private Position plannedFrom;      // where the shown search started
+    private IntConsumer onAlgorithm = i -> { };
+    private Position plannedFrom;     // where the shown search started
 
     private SearchResult<Position> result;
     private SearchPlayback<Position> playback;
@@ -133,7 +135,10 @@ public final class AiPanel extends VBox {
         }
         algoBox.getSelectionModel().select(0);
         algoBox.setMaxWidth(Double.MAX_VALUE);
-        algoBox.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> invalidate());
+        algoBox.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            invalidate();
+            onAlgorithm.accept(b.intValue());
+        });
 
         description.getStyleClass().add("ai-muted");
         description.setWrapText(true);
@@ -244,6 +249,11 @@ public final class AiPanel extends VBox {
     /** Called whenever the viewer starts watching a search, by any button of this panel or by {@link #runAlgorithm}. */
     public void setOnSearch(Runnable onSearch) {
         this.onSearch = onSearch;
+    }
+
+    /** Called with the new index whenever the selected algorithm changes. */
+    public void setOnAlgorithmPicked(IntConsumer onAlgorithm) {
+        this.onAlgorithm = onAlgorithm;
     }
 
     /** The AI Agent walks by itself, so it gets no "Walk path" button. */

@@ -6,6 +6,7 @@ import com.surviveai.metrics.ComparisonReport;
 import com.surviveai.model.Direction;
 import com.surviveai.model.Position;
 import com.surviveai.playback.AgentController;
+import com.surviveai.playback.WalkRemark;
 import com.surviveai.playback.WalkSpeed;
 import com.surviveai.render.IslandRenderer;
 import com.surviveai.render.MiniMap;
@@ -101,6 +102,7 @@ final class GameView extends BorderPane {
     private boolean replayWasRunning;
     private int monsterHits;
     private final List<Button> brainButtons = new ArrayList<>();   // the AI Agent's on-screen algorithm buttons
+    private Region hudCard, hudControls, hudMini, hudCorner;       // the boxes floating over the map
     private final Button speedBtn = new Button();
 
     private final Canvas canvas = new Canvas();
@@ -135,6 +137,11 @@ final class GameView extends BorderPane {
         }, this::compareAlgorithms);
         aiPanel.setAutoWalk(robot);
         aiPanel.setOnSearch(this::searchStarted);
+        aiPanel.setOnAlgorithmPicked(index -> {
+            if (agent.brainChanged(index)) {
+                takeControl();
+            }
+        });
         drawer = new AiDrawer(aiPanel, () -> follow = true);
         aiPanel.setMonster(() -> enemy != null);
         aiPanel.setListener(result -> {
@@ -242,6 +249,10 @@ final class GameView extends BorderPane {
         StackPane.setMargin(controls, new Insets(10));
         StackPane.setMargin(mini, new Insets(10));
         StackPane.setMargin(corner, new Insets(10));
+        hudCard = card;
+        hudControls = controls;
+        hudMini = mini;
+        hudCorner = corner;
         canvas.widthProperty().bind(mapPane.widthProperty());
         canvas.heightProperty().bind(mapPane.heightProperty());
         Rectangle clip = new Rectangle();
@@ -597,7 +608,7 @@ final class GameView extends BorderPane {
         if (enemy == null) {
             queue(path);
         } else {
-            replan(false, now());
+            replan(false, false, now());
         }
     }
 
@@ -613,11 +624,10 @@ final class GameView extends BorderPane {
     }
 
     /** Searches again from where the walker stands, keeping away from the monster when a route allows it. */
-    private void replan(boolean monsterMoved, double t) {
+    private void replan(boolean monsterMoved, boolean hit, double t) {
         var plan = SafePlanner.plan(engine.map(), engine.player(), engine.map().exit(), enemy.position(),
                 SearchAlgorithms.all().get(aiPanel.algorithm()), true);
-        String message = !plan.avoidedEnemy() ? "No safe route. Taking the risk."
-                : monsterMoved ? "The enemy moved. Replanning." : "Planning around the monster.";
+        String message = WalkRemark.of(plan.avoidedEnemy(), monsterMoved, hit);
         aiPanel.showReplanned(plan, message);
         say(message, t);
         queue(plan.result().path());
@@ -681,7 +691,7 @@ final class GameView extends BorderPane {
             walkQueue.clear();
             agent.cancel();
         } else if (automatic && stirred) {
-            replan(true, t);
+            replan(true, event == EnemyController.Event.HIT, t);
         }
     }
 
@@ -731,6 +741,23 @@ final class GameView extends BorderPane {
                 overlay == null ? -1 : aiPanel.algorithm(), monster(t)));
         miniMap.draw(miniCanvas.getGraphicsContext2D(), cam, hx, hy, engine.consumedFood(), monsterCell());
         updateHud();
+        arrangeHud();
+    }
+
+    /** On a narrow window the boxes would cover each other: the right-hand one then moves below or above its neighbour. */
+    private void arrangeHud() {
+        double width = mapPane.getWidth();
+        boolean tightTop = hudCard.getWidth() + hudControls.getWidth() + 30 > width;
+        boolean tightBottom = hudMini.getWidth() + hudCorner.getWidth() + 30 > width;
+        margin(hudControls, tightTop ? hudCard.getHeight() + 18 : 10, 10);
+        margin(hudCorner, 10, tightBottom ? hudMini.getHeight() + 18 : 10);
+    }
+
+    private static void margin(Region box, double top, double bottom) {
+        Insets now = StackPane.getMargin(box);
+        if (now.getTop() != top || now.getBottom() != bottom) {
+            StackPane.setMargin(box, new Insets(top, 10, bottom, 10));
+        }
     }
 
     private IslandRenderer.Foe monster(double t) {
