@@ -33,6 +33,8 @@ public class App extends Application {
                 game.onKey(e);
             } else if (e.getCode() == javafx.scene.input.KeyCode.N) {
                 session.sounds.toggleMute();
+            } else if (menu != null) {
+                menu.onKey(e);
             }
         });
         // A filter (not a handler) so a focused control can never swallow a key release and leave the hero walking.

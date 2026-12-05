@@ -2,7 +2,7 @@
 
 **Setup (before the audience arrives):** JDK 21 on PATH, then `.\mvnw.cmd test` and `.\mvnw.cmd javafx:run`. Check the speakers (**N** mutes). Close other heavy apps. Optional: `java -cp target/classes com.surviveai.metrics.BenchmarkCli` in a second terminal for the numbers.
 
-**Controls:** arrows / WASD move, **1 2 3 4** run BFS / DFS / Greedy / A*, **Enter** walk the shown path, **H** next-step hint, **Tab** show or hide the AI panel, **Z** zoom, **M** light, **N** sound, **R** reset, **C** centre camera, **Esc** menu. The top bar has the level list and the `ENEMY: ON/OFF` switch.
+**Controls:** arrows / WASD move, **1 2 3 4** run BFS / DFS / Greedy / A*, **Enter** walk the shown path, **H** next-step hint, **Tab** show or hide the AI panel, **Z** zoom, **M** light, **N** sound, **R** reset, **C** centre camera, **Esc** pause (Resume, Restart, How To Play, Main Menu). In AI Agent mode the move keys do nothing: use **1-4** or the buttons at the bottom; **SPEED** sets how fast the robot walks (SLOW helps during a talk). The main menu has **HOW TO PLAY** (**H**). The top bar has the level list and the `ENEMY: ON/OFF` switch.
 
 | Min | Do | Say |
 |---|---|---|

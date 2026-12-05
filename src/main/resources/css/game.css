@@ -67,3 +67,16 @@
 .select-card { -fx-background-color: #07080b, #4a5062, #262a35; -fx-background-insets: 0, 2, 4; -fx-padding: 12; -fx-cursor: hand; }
 .select-card-on { -fx-background-color: #f2c14e, #fff3c0, #262a35; -fx-background-insets: 0, 2, 5; }
 .select-panel { -fx-background-color: #07080b, #4a5062, #1e222b; -fx-background-insets: 0, 2, 5; }
+
+/* ---- AI Agent buttons, main menu cards, How To Play ---- */
+.hud-card .button.brain-btn:chosen { -fx-background-color: #07080b, #c9f3ff, #55dcff; -fx-text-fill: #10222b; }
+.menu-center-shade { -fx-background-color: radial-gradient(center 50% 45%, radius 75%, rgba(8,10,18,0.55) 0%, rgba(8,10,18,0.9) 100%); }
+.menu-about { -fx-background-color: rgba(10,14,24,0.78); -fx-border-color: rgba(255,255,255,0.14); -fx-padding: 10 18 10 18; -fx-text-fill: #e8ecf5; -fx-font-size: 13px; }
+.menu-card { -fx-background-color: #07080b, #6a7288, linear-gradient(to bottom, #333a4e, #1b1f2b); -fx-background-insets: 0, 2, 5; -fx-background-radius: 0; -fx-padding: 14 18 16 18; -fx-cursor: hand; }
+.menu-card:chosen { -fx-background-color: #f2c14e, #fff3c0, linear-gradient(to bottom, #3f4a66, #232a3b); -fx-effect: dropshadow(gaussian, rgba(242,193,78,0.65), 24, 0.25, 0, 0); }
+.menu-card-title { -fx-text-fill: #f2c14e; -fx-font-size: 22px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, black, 0, 0, 2, 2); }
+.menu-card-text { -fx-text-fill: #d7dbe4; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-alignment: center; }
+.menu-root .menu-small { -fx-background-color: #07080b, #6a7288, #3a4050; -fx-background-insets: 0, 2, 4; -fx-background-radius: 0; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 10 26 10 26; }
+.menu-root .menu-small:hover { -fx-background-color: #07080b, #fff3c0, #f0b93a; -fx-text-fill: #1b1d23; }
+.how-title { -fx-text-fill: #f2c14e; -fx-font-size: 15px; -fx-font-weight: bold; }
+.how-text { -fx-text-fill: #d7dbe4; -fx-font-size: 12px; }

@@ -9,14 +9,14 @@ Package root `com.surviveai`. Dependency direction: `ui` → `render`/`playback`
 | `map` | `MapLoader` (text maps: `#` wall, `.` floor, `S` start, `E` exit, `F` food) |
 | `search` | `SearchProblem<S>`, `SearchAlgorithm`, `SearchResult`, `SearchStep`, `GridSearchProblem`, `BreadthFirstSearch`, `DepthFirstSearch`, `GreedyBestFirstSearch`, `AStarSearch`, `SearchAlgorithms.all()` |
 | `heuristic` | `Heuristic`, `ManhattanHeuristic` |
-| `rules` | `GameEngine` (single source of truth for energy, food, moves, win/lose), `GameRules`, `GameStatus`, `MoveResult`, `PathPreview`, `Stars`; the monster: `EnemyController`, `EnemySpawn`, `SafePlanner` |
-| `playback` | `SearchPlayback` + `PlaybackSnapshot` (step / run / pause / reset over recorded `SearchStep`s), `SearchNarrator` (explains each step), `AgentController` (search, ready, walk) |
+| `rules` | `GameEngine` (single source of truth for energy, food, moves, win/lose), `GameRules`, `GameStatus`, `MoveResult`, `PathPreview`, `Stars`, `LossReason`; the monster: `EnemyController`, `EnemySpawn`, `SafePlanner` |
+| `playback` | `SearchPlayback` + `PlaybackSnapshot` (step / run / pause / reset over recorded `SearchStep`s), `SearchNarrator` (explains each step), `AgentController` (search, ready, walk; whether move keys steer), `WalkSpeed` |
 | `metrics` | `BenchmarkRunner`, `ComparisonReport`, `AlgorithmStats`, `BenchmarkCli` |
 | `level` | `Level`/`Levels` (text maps + rules), `PlayableLevel`/`PlayableLevels` (adds the terrain look; level 4 = generated island) |
 | `visual` | Pure-Java pixel work: pack loading (`PackFile`, `PackAssets`), terrain (`PackGround`, `Autotile`, `PackObjects`), heroes (`HeroLook`, `PortraitPainter`, `CharacterPainter`, `Brush`), `IslandGenerator`, `TerrainMap`, `Camera`, `MoveAnimator`, `Footprint`, `Mood`, `Weather` |
 | `character` | `CharacterSpec`/`CharacterSpecs` (generic hair/beard/outfit styles; per-person files are local), legacy `CharacterStyle`/`Characters` |
 | `render` | JavaFX drawing only: `IslandRenderer`, `Effects`, `EnemySprites`, `RobotSprites`, `PackText`, `ColorTheme`, `MiniMap`, `SpriteImages`; legacy `GridRenderer`, `Art` |
-| `ui` | `Launcher`, `App` (menu, survivor select, game), `Session`, `MainMenuView`, `CharacterSelectView`, `GameView`, `AiDrawer` + `AiPanel`, `ResultsWindow`, `Sounds` |
+| `ui` | `Launcher`, `App` (menu, survivor select, game), `Session`, `MainMenuView`, `CharacterSelectView`, `GameView`, `AiDrawer` + `AiPanel`, `ResultsWindow`, `Sounds`, `HowToPlay` |
 
 ## Key design decisions
 - **Logic never knows about looks.** The logic grid (`GameMap`) is the truth; `TerrainMap` (ground, biome, decorations) is derived/generated from it. Obstacles and water are `WALL`; berry bushes are `FOOD`. Changing art cannot change a search result.

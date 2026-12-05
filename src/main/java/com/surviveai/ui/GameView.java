@@ -6,6 +6,7 @@ import com.surviveai.metrics.ComparisonReport;
 import com.surviveai.model.Direction;
 import com.surviveai.model.Position;
 import com.surviveai.playback.AgentController;
+import com.surviveai.playback.WalkSpeed;
 import com.surviveai.render.IslandRenderer;
 import com.surviveai.render.MiniMap;
 import com.surviveai.render.PackText;
@@ -15,6 +16,7 @@ import com.surviveai.rules.EnemyController;
 import com.surviveai.rules.EnemySpawn;
 import com.surviveai.rules.GameEngine;
 import com.surviveai.rules.GameStatus;
+import com.surviveai.rules.LossReason;
 import com.surviveai.rules.MoveResult;
 import com.surviveai.rules.PathPreview;
 import com.surviveai.rules.SafePlanner;
@@ -36,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javafx.animation.AnimationTimer;
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -93,6 +96,12 @@ final class GameView extends BorderPane {
     private String alert;              // a short remark that takes over the speech bubble
     private double alertUntil;
     private final long t0 = System.nanoTime();
+    private final StackPane pauseOverlay = new StackPane();
+    private boolean paused;
+    private boolean replayWasRunning;
+    private int monsterHits;
+    private final List<Button> brainButtons = new ArrayList<>();   // the AI Agent's on-screen algorithm buttons
+    private final Button speedBtn = new Button();
 
     private final Canvas canvas = new Canvas();
     private final StackPane mapPane = new StackPane();
@@ -120,7 +129,12 @@ final class GameView extends BorderPane {
         robot = session.mode == Session.Mode.AGENT;
         agent = new AgentController(robot);
 
-        aiPanel = new AiPanel(() -> engine, () -> { }, this::startWalk, this::compareAlgorithms);
+        aiPanel = new AiPanel(() -> engine, () -> { }, path -> {
+            agent.enter();
+            startWalk(path);
+        }, this::compareAlgorithms);
+        aiPanel.setAutoWalk(robot);
+        aiPanel.setOnSearch(this::searchStarted);
         drawer = new AiDrawer(aiPanel, () -> follow = true);
         aiPanel.setMonster(() -> enemy != null);
         aiPanel.setListener(result -> {
@@ -179,7 +193,11 @@ final class GameView extends BorderPane {
         menuBtn.setFocusTraversable(false);
         menuBtn.setOnAction(e -> {
             session.sounds.play(Sounds.Cue.CLICK);
-            leave();
+            if (resultsOverlay.isVisible()) {
+                leave();
+            } else {
+                pause();
+            }
         });
         biomeLabel.getStyleClass().add("hud-text");
         HBox controls = new HBox(8, biomeLabel, levelBox, enemyBtn, moodBtn, zoomBtn, menuBtn);
@@ -195,26 +213,35 @@ final class GameView extends BorderPane {
             cam.centerOn(w[0], w[1]);
             follow = false;
         });
-        Label keys = new Label("1 BFS   2 DFS   3 GREEDY   4 A*   H: HINT" + (robot ? "" : "   ENTER: WALK THE PATH")
-                + "\nARROWS/WASD: MOVE  TAB: PANEL  Z: ZOOM  M: LIGHT  R: RESET  C: CENTER  N: SOUND");
+        Label keys = new Label(robot
+                ? "TAB: PANEL  Z: ZOOM  M: LIGHT  H: HINT\nR: RESET  C: CENTER  N: SOUND  ESC: PAUSE"
+                : "1 BFS   2 DFS   3 GREEDY   4 A*   H: HINT   ENTER: WALK THE PATH"
+                        + "\nARROWS/WASD: MOVE  TAB: PANEL  Z: ZOOM  M: LIGHT  R: RESET  C: CENTER  N: SOUND  ESC: PAUSE");
         keys.getStyleClass().add("hud-hint");
         keys.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
         keys.setMouseTransparent(true);
 
         buildResultsOverlay();
-        for (Region r : new Region[] {card, controls, keys}) {
+        pauseOverlay.getStyleClass().add("results-overlay");
+        pauseOverlay.setVisible(false);
+        Region corner = robot ? new VBox(8, brainBar(), keys) : keys;
+        if (corner instanceof VBox box) {
+            box.setAlignment(Pos.BOTTOM_RIGHT);
+            box.setPickOnBounds(false);
+        }
+        for (Region r : new Region[] {card, controls, keys, corner}) {
             r.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         }
         mapPane.setMinSize(0, 0);
-        mapPane.getChildren().addAll(canvas, card, controls, mini, keys, resultsOverlay);
+        mapPane.getChildren().addAll(canvas, card, controls, mini, corner, resultsOverlay, pauseOverlay);
         StackPane.setAlignment(card, Pos.TOP_LEFT);
         StackPane.setAlignment(controls, Pos.TOP_RIGHT);
         StackPane.setAlignment(mini, Pos.BOTTOM_LEFT);
-        StackPane.setAlignment(keys, Pos.BOTTOM_RIGHT);
+        StackPane.setAlignment(corner, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(card, new Insets(10));
         StackPane.setMargin(controls, new Insets(10));
         StackPane.setMargin(mini, new Insets(10));
-        StackPane.setMargin(keys, new Insets(10));
+        StackPane.setMargin(corner, new Insets(10));
         canvas.widthProperty().bind(mapPane.widthProperty());
         canvas.heightProperty().bind(mapPane.heightProperty());
         Rectangle clip = new Rectangle();
@@ -258,8 +285,85 @@ final class GameView extends BorderPane {
         return p.y() * GroundLayer.TILE + WALK_FOOT;
     }
 
+    /** AI Agent mode: pick its brain with one click; the robot then searches and walks on its own. */
+    private HBox brainBar() {
+        HBox bar = new HBox(8);
+        var algorithms = SearchAlgorithms.all();
+        for (int i = 0; i < algorithms.size(); i++) {
+            int index = i;
+            Button b = new Button((i + 1) + "  " + algorithms.get(i).name().toUpperCase());
+            b.getStyleClass().add("brain-btn");
+            b.setFocusTraversable(false);
+            b.setOnAction(e -> choose(index));
+            brainButtons.add(b);
+            bar.getChildren().add(b);
+        }
+        speedBtn.setFocusTraversable(false);
+        speedBtn.setOnAction(e -> {
+            session.sounds.play(Sounds.Cue.CLICK);
+            session.walkSpeed = session.walkSpeed.next();
+            refreshButtons();
+        });
+        bar.getChildren().add(speedBtn);
+        bar.getStyleClass().add("hud-card");
+        bar.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return bar;
+    }
+
+    // ---------------------------------------------------------------- pause
+    private void pause() {
+        if (paused) {
+            return;
+        }
+        paused = true;
+        held.clear();
+        replayWasRunning = aiPanel.isRunning();
+        aiPanel.pause();
+        drawer.setDisable(true);
+        showPauseCard();
+        pauseOverlay.setVisible(true);
+    }
+
+    private void showPauseCard() {
+        Canvas title = PackText.headline("PAUSED", 28, Color.rgb(242, 193, 78));
+        VBox box = new VBox(12, title,
+                pauseButton("RESUME", this::resume),
+                pauseButton("RESTART LEVEL", this::reset),
+                pauseButton("HOW TO PLAY", () -> pauseOverlay.getChildren().setAll(HowToPlay.card(this::showPauseCard))),
+                pauseButton("MAIN MENU", this::leave));
+        box.setAlignment(Pos.CENTER);
+        box.getStyleClass().add("results-card");
+        box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        pauseOverlay.getChildren().setAll(box);
+    }
+
+    private Button pauseButton(String text, Runnable action) {
+        Button b = new Button(text);
+        b.setMinWidth(220);
+        b.setFocusTraversable(false);
+        b.setOnAction(e -> {
+            session.sounds.play(Sounds.Cue.CLICK);
+            action.run();
+        });
+        return b;
+    }
+
+    private void closePause() {
+        paused = false;
+        pauseOverlay.setVisible(false);
+        drawer.setDisable(false);
+    }
+
+    private void resume() {
+        closePause();
+        if (replayWasRunning) {
+            aiPanel.resume();
+        }
+    }
+
     // ---------------------------------------------------------------- level and state
     private void loadLevel() {
+        closePause();
         level = session.levels.get(session.level);
         engine = level.newEngine();
         enemy = session.enemyOn()
@@ -289,6 +393,7 @@ final class GameView extends BorderPane {
     }
 
     private void reset() {
+        closePause();
         engine.reset();
         renderer.foodEaten(null, 0);
         if (enemy != null) {
@@ -310,6 +415,7 @@ final class GameView extends BorderPane {
     private void calmMonster() {
         foeAnim = enemy == null ? null : new MoveAnimator(cellX(enemy.position()), cellY(enemy.position()));
         hitAt = -100;
+        monsterHits = 0;
         alert = null;
     }
 
@@ -328,6 +434,7 @@ final class GameView extends BorderPane {
         zoomBtn.setText("ZOOM x" + zoom);
         enemyBtn.setText("ENEMY: " + (session.enemyOn() ? "ON" : "OFF"));
         enemyBtn.setDisable(!session.enemyAvailable());
+        speedBtn.setText("SPEED: " + session.walkSpeed.name());
     }
 
     private void cycleMood() {
@@ -343,8 +450,21 @@ final class GameView extends BorderPane {
     // ---------------------------------------------------------------- input
     void onKey(KeyEvent e) {
         KeyCode k = e.getCode();
+        if (paused) {
+            if (k == KeyCode.ESCAPE) {
+                resume();
+            } else if (k == KeyCode.N) {
+                session.sounds.toggleMute();
+            }
+            e.consume();
+            return;
+        }
         Direction d = direction(k);
-        if (d != null) {
+        if (d != null && !agent.acceptsMoveKeys()) {
+            if (engine.status() == GameStatus.PLAYING) {
+                say("I walk by myself. Pick my brain: 1, 2, 3 or 4.", now());
+            }
+        } else if (d != null) {
             if (!held.contains(d)) {
                 held.addLast(d);
             }
@@ -373,7 +493,11 @@ final class GameView extends BorderPane {
         } else if (k == KeyCode.C) {
             follow = true;
         } else if (k == KeyCode.ESCAPE) {
-            leave();
+            if (resultsOverlay.isVisible()) {
+                leave();
+            } else {
+                pause();
+            }
         } else {
             return;
         }
@@ -415,6 +539,19 @@ final class GameView extends BorderPane {
         follow = true;
         session.sounds.play(Sounds.Cue.SEARCH);
         aiPanel.runAlgorithm(index);
+    }
+
+    /** The AI panel started showing a search that no algorithm key asked for (its Run or Step button). */
+    private void searchStarted() {
+        if (agent.state() == AgentController.State.SEARCHING
+                || !agent.choose(aiPanel.algorithm(), engine.status() != GameStatus.PLAYING)) {
+            return;
+        }
+        walkQueue.clear();
+        held.clear();
+        hint = null;
+        planned = List.of();
+        follow = true;
     }
 
     /** Marks only the next cell of the chosen algorithm's path (A* if none was chosen yet). */
@@ -509,6 +646,7 @@ final class GameView extends BorderPane {
         }
         hint = null;
         Position after = engine.player();
+        anim.setDuration(automatic && robot ? session.walkSpeed.secondsPerStep() : MoveAnimator.DURATION);
         anim.moveTo(cellX(after), cellY(after), t);
         if (engine.foodEaten() > food) {
             renderer.foodEaten(after, t);
@@ -531,6 +669,7 @@ final class GameView extends BorderPane {
         }
         if (event == EnemyController.Event.HIT) {
             hitAt = t;
+            monsterHits++;
             session.sounds.play(Sounds.Cue.HIT);
             if (!automatic) {
                 say("The monster hit you! -" + EnemyController.DAMAGE + " energy.", t);
@@ -552,7 +691,7 @@ final class GameView extends BorderPane {
         if (w < 40 || h < 40) {
             return;
         }
-        if (engine.status() == GameStatus.PLAYING && anim.readyForNext(t)) {
+        if (!paused && engine.status() == GameStatus.PLAYING && anim.readyForNext(t)) {
             if (!walkQueue.isEmpty()) {
                 step(walkQueue.pollFirst(), true, t);
             } else if (!held.isEmpty()) {
@@ -569,7 +708,7 @@ final class GameView extends BorderPane {
         if (alert != null && t > alertUntil) {
             alert = null;
         }
-        if (pendingResults && !moving && !resultsShown) {
+        if (!paused && pendingResults && !moving && !resultsShown) {
             showResults();
         }
         double hx = anim.x(t), hy = anim.y(t);
@@ -621,6 +760,9 @@ final class GameView extends BorderPane {
     }
 
     private void updateHud() {
+        for (int i = 0; i < brainButtons.size(); i++) {
+            brainButtons.get(i).pseudoClassStateChanged(PseudoClass.getPseudoClass("chosen"), i == agent.algorithm());
+        }
         nameLabel.setText(robot ? "AI AGENT" : session.spec().name().toUpperCase());
         int lit = (int) Math.round(12.0 * Math.max(0, engine.energy()) / engine.maxEnergy());
         Color on = lit > 6 ? Color.rgb(123, 210, 90) : lit > 3 ? Color.rgb(232, 197, 58) : Color.rgb(233, 96, 74);
@@ -669,8 +811,11 @@ final class GameView extends BorderPane {
             hero.getGraphicsContext2D().drawImage(face(), 0, 0, hero.getWidth(), hero.getHeight());
         }
         Canvas stars = starRow(Stars.of(engine.status(), engine.moves(), shortest));
-        Label sub = new Label(won ? "The island is behind you." : "Food restores energy. Try a different route.");
+        Label sub = new Label(won ? "The island is behind you." : LossReason.of(engine.moves(), shortest, monsterHits, enemy != null));
         sub.getStyleClass().add("hud-text");
+        sub.setWrapText(true);
+        sub.setMaxWidth(520);
+        sub.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         HBox stats = new HBox(14, stat("MOVES", String.valueOf(engine.moves())), stat("SHORTEST", String.valueOf(shortest)), stat("ENERGY LEFT", String.valueOf(Math.max(0, engine.energy()))),
                 stat("FOOD EATEN", String.valueOf(engine.foodEaten())));
         stats.setAlignment(Pos.CENTER);

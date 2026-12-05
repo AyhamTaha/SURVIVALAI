@@ -76,6 +76,8 @@ public final class AiPanel extends VBox {
     private boolean reported;
     private BooleanSupplier monster = () -> false;
     private String routeNote;          // set while a route planned again during a walk is shown
+    private Runnable onSearch = () -> { };
+    private Position plannedFrom;      // where the shown search started
 
     private SearchResult<Position> result;
     private SearchPlayback<Position> playback;
@@ -147,6 +149,9 @@ public final class AiPanel extends VBox {
         stepButton.setOnAction(e -> {
             pause();
             ensurePlayback();
+            if (!playback.isFinished()) {
+                beginViewing();
+            }
             playback.step();
             refresh();
         });
@@ -236,6 +241,29 @@ public final class AiPanel extends VBox {
         refresh();
     }
 
+    /** Called whenever the viewer starts watching a search, by any button of this panel or by {@link #runAlgorithm}. */
+    public void setOnSearch(Runnable onSearch) {
+        this.onSearch = onSearch;
+    }
+
+    /** The AI Agent walks by itself, so it gets no "Walk path" button. */
+    public void setAutoWalk(boolean autoWalk) {
+        walkButton.setVisible(!autoWalk);
+        walkButton.setManaged(!autoWalk);
+    }
+
+    private void beginViewing() {
+        reported = false;
+        onSearch.run();
+    }
+
+    /** Continues a replay that {@link #pause} interrupted. */
+    public void resume() {
+        if (playback != null && !playback.isFinished() && !running) {
+            toggleRun();
+        }
+    }
+
     /** Called once each time a replay reaches its end. */
     public void setListener(Consumer<SearchResult<Position>> onFinished) {
         this.onFinished = onFinished;
@@ -288,10 +316,11 @@ public final class AiPanel extends VBox {
             pause();
             return;
         }
-        ensurePlayback();
-        if (playback.isFinished()) {
-            playback.reset();
+        if (playback != null && playback.isFinished()) {
+            playback = null;               // running again means searching again, from where the walker stands now
         }
+        ensurePlayback();
+        beginViewing();
         running = true;
         runButton.setText("Pause");
         timer.start();
@@ -299,11 +328,13 @@ public final class AiPanel extends VBox {
     }
 
     private void ensurePlayback() {
-        if (playback != null) {
+        GameEngine engine = engines.get();
+        if (playback != null && engine.player().equals(plannedFrom)) {
             return;
         }
+        plannedFrom = engine.player();
+        routeNote = null;
         SearchAlgorithm algo = ALGORITHMS.get(algoBox.getSelectionModel().getSelectedIndex());
-        GameEngine engine = engines.get();
         GridSearchProblem problem = new GridSearchProblem(engine.map(), engine.player(), engine.map().exit());
         result = algo.search(problem, true); // recorded run, used for the replay
         bestNanos = Long.MAX_VALUE;           // separate runs without recording, for an honest time

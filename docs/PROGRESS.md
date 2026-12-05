@@ -198,3 +198,13 @@ The speech bubble could show wrong numbers for Greedy (g and the rebuilt path) w
 takes the oldest of its duplicate frontier entries, the narrator assumed the newest. Fixed, with a test that runs all
 four algorithms from every cell of every level and on seeded random maps. `.\mvnw.cmd -B clean test`: 231 tests,
 0 failures.
+
+## Menu, AI Agent control and silver robot (2026-12-05)
+From the owner's play test. Fixed: in AI Agent mode a search started from the AI panel showed a route but the robot did not
+walk it, and the arrow keys drove the robot. Now every way of starting a search ends in the robot walking, move keys
+do not steer it, and four algorithm buttons sit on screen. New: main menu with two mode cards and an introduction,
+How To Play, pause menu on Esc / MENU, robot speed, a reason on the loss card, steel-silver robot.
+`.\mvnw.cmd -B test`: 240 tests, 0 failures. Off-screen script (simulated clicks and keys, sound muted): agent control,
+pause, speed, all 4 levels x 4 algorithms (same results as before), player mode, and screenshots at 1320x780 and the
+smallest window. Not checked: a person at the real window. Known: at the smallest window the top-left card and the top
+bar overlap (this layout is unchanged).

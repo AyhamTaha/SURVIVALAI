@@ -4,6 +4,7 @@ import com.surviveai.character.CharacterSpec;
 import com.surviveai.character.CharacterSpecs;
 import com.surviveai.level.PlayableLevel;
 import com.surviveai.level.PlayableLevels;
+import com.surviveai.playback.WalkSpeed;
 import com.surviveai.search.BreadthFirstSearch;
 import com.surviveai.search.GridSearchProblem;
 import com.surviveai.visual.Mood;
@@ -24,6 +25,7 @@ public final class Session {
     public int level;
     public Mode mode = Mode.PLAY;
     public Mood mood = Mood.GOLDEN;
+    public WalkSpeed walkSpeed = WalkSpeed.NORMAL;
     final Sounds sounds = new Sounds();
 
     /** The player's monster on/off choice per level; levels without a choice use the default. */
