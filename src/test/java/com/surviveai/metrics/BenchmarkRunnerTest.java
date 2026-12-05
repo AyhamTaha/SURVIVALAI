@@ -39,10 +39,10 @@ class BenchmarkRunnerTest {
         GridSearchProblem problem = GridSearchProblem.forMap(m);
         ComparisonReport report = runner.run(problem, SearchAlgorithms.all());
 
-        assertEquals(4, report.stats().size());
+        assertEquals(5, report.stats().size());
         assertEquals(2, report.warmupRuns());
         assertEquals(5, report.measuredRuns());
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             SearchAlgorithm algo = SearchAlgorithms.all().get(i);
             SearchResult<Position> direct = algo.search(problem);
             AlgorithmStats s = report.stats().get(i);
@@ -85,7 +85,8 @@ class BenchmarkRunnerTest {
             assertFalse(s.found());
             assertEquals(-1, s.pathLength());
             assertEquals(-1, r.extraMoves(s));
-            assertEquals(6, s.nodesExpanded());
+            // IDS counts every expansion of every depth limit; the others expand the 6 reachable cells once.
+            assertTrue(s.name().equals("IDS") ? s.nodesExpanded() > 6 : s.nodesExpanded() == 6, s.name());
         }
     }
 
@@ -94,7 +95,7 @@ class BenchmarkRunnerTest {
         ComparisonReport r = runner.run(
                 GridSearchProblem.forMap(MapLoader.loadResource("/maps/level1.txt")), SearchAlgorithms.all());
         String table = r.toTable();
-        for (String name : List.of("BFS", "DFS", "Greedy", "A*")) {
+        for (String name : List.of("BFS", "DFS", "Greedy", "A*", "IDS")) {
             assertTrue(table.contains(name), name);
         }
         assertTrue(table.contains("median of 5 runs after 2 warm-up runs"));

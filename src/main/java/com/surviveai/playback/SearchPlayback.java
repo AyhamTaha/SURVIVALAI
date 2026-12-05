@@ -13,10 +13,15 @@ import java.util.Set;
  * Pure Java: no JavaFX and no timers, so it is fully unit-testable; the UI decides when to call step().
  *
  * Position p means "the first p expansions have been applied". Position 0 shows only the start on the
- * frontier. One step applies one EXPAND event plus the frontier additions that followed it.
+ * frontier. One step applies one EXPAND event plus the frontier additions that followed it. Iterative deepening marks
+ * each new depth limit; the step that begins it first clears the picture.
  */
 public final class SearchPlayback<S> {
 
+    /** A replay with more expansions than this is played faster, so watching it takes no longer. */
+    public static final int LONG_REPLAY = 400;
+
+    private boolean iterative;
     private final SearchResult<S> result;
     private final List<List<SearchStep<S>>> groups = new ArrayList<>(); // [0] = initial adds, [k] = k-th expansion
     private final Set<S> explored = new LinkedHashSet<>();
@@ -35,11 +40,18 @@ public final class SearchPlayback<S> {
         }
         this.result = result;
         groups.add(new ArrayList<>());
+        List<SearchStep<S>> restart = null;                // a new iteration waiting for its first expansion
         for (SearchStep<S> s : result.steps()) {
-            if (s.type() == SearchStep.Type.EXPAND) {
-                groups.add(new ArrayList<>());
+            if (s.type() == SearchStep.Type.NEW_ITERATION) {
+                iterative = true;
+                restart = new ArrayList<>(List.of(s));
+                continue;
             }
-            groups.get(groups.size() - 1).add(s);
+            if (s.type() == SearchStep.Type.EXPAND) {
+                groups.add(restart == null ? new ArrayList<>() : restart);
+                restart = null;
+            }
+            (restart == null ? groups.get(groups.size() - 1) : restart).add(s);
         }
         applyGroup(0);
     }
@@ -55,6 +67,14 @@ public final class SearchPlayback<S> {
 
     public int total() {
         return groups.size() - 1;
+    }
+
+    /**
+     * How many times faster than the chosen speed an automatic replay should run: 1 except for the very long
+     * replays of iterative deepening.
+     */
+    public double pace() {
+        return iterative ? Math.max(1.0, (double) total() / LONG_REPLAY) : 1.0;
     }
 
     public boolean isFinished() {
@@ -103,7 +123,11 @@ public final class SearchPlayback<S> {
 
     private void applyGroup(int index) {
         for (SearchStep<S> s : groups.get(index)) {
-            if (s.type() == SearchStep.Type.FRONTIER_ADD) {
+            if (s.type() == SearchStep.Type.NEW_ITERATION) {
+                explored.clear();
+                frontier.clear();
+                current = null;
+            } else if (s.type() == SearchStep.Type.FRONTIER_ADD) {
                 frontier.add(s.state());
             } else {
                 frontier.remove(s.state());

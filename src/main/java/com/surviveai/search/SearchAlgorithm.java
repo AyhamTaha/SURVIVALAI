@@ -1,6 +1,6 @@
 package com.surviveai.search;
 
-/** Common contract of all four algorithms, so the UI and benchmarks can treat them uniformly. */
+/** Common contract of all algorithms, so the UI and benchmarks can treat them uniformly. */
 public interface SearchAlgorithm {
 
     String name();

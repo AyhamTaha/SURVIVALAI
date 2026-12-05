@@ -25,6 +25,12 @@ final class StepLog<S> {
         }
     }
 
+    void newIteration(S start) {
+        if (enabled) {
+            steps.add(new SearchStep<>(SearchStep.Type.NEW_ITERATION, start));
+        }
+    }
+
     List<SearchStep<S>> steps() {
         return steps;
     }

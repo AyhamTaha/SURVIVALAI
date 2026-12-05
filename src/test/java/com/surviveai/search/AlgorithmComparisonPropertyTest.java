@@ -26,6 +26,7 @@ class AlgorithmComparisonPropertyTest {
         DepthFirstSearch dfs = new DepthFirstSearch();
         GreedyBestFirstSearch greedy = new GreedyBestFirstSearch();
         AStarSearch astar = new AStarSearch();
+        IterativeDeepeningSearch ids = new IterativeDeepeningSearch();
 
         int solvable = 0;
         int dfsLonger = 0;
@@ -55,11 +56,15 @@ class AlgorithmComparisonPropertyTest {
             assertEquals(b.found(), d.found(), "DFS existence mismatch, map #" + i);
             assertEquals(b.found(), g.found(), "Greedy existence mismatch, map #" + i);
             assertEquals(b.found(), a.found(), "A* existence mismatch, map #" + i);
+            SearchResult<Position> it = ids.search(problem);
+            assertEquals(b.found(), it.found(), "IDS existence mismatch, map #" + i);
             if (!b.found()) {
                 continue;
             }
             solvable++;
             assertEquals(b.pathLength(), a.pathLength(), "A* must be optimal, map #" + i);
+            assertEquals(b.pathLength(), it.pathLength(), "IDS must be optimal, map #" + i);
+            assertValidPath(map, start, goal, it.path());
             assertValidPath(map, start, goal, d.path());
             assertValidPath(map, start, goal, g.path());
             assertValidPath(map, start, goal, a.path());

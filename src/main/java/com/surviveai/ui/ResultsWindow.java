@@ -1,6 +1,7 @@
 package com.surviveai.ui;
 
 import com.surviveai.metrics.AlgorithmStats;
+import com.surviveai.metrics.BarScale;
 import com.surviveai.metrics.ComparisonReport;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +20,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * Results screen: the four algorithms side by side on the same problem (table + two bar charts).
+ * Results screen: the algorithms side by side on the same problem (table + two bar charts).
  * Display only; the numbers come from {@link com.surviveai.metrics.BenchmarkRunner}.
  */
 final class ResultsWindow {
@@ -39,9 +40,9 @@ final class ResultsWindow {
 
         TableView<AlgorithmStats> table = new TableView<>();
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPrefHeight(176);
+        table.setPrefHeight(210);
         table.setFixedCellSize(34);
-        table.setMinHeight(176);
+        table.setMinHeight(210);
         table.getColumns().add(column("Algorithm", 90, AlgorithmStats::name));
         table.getColumns().add(column("Path found", 80, s -> s.found() ? "yes" : "no"));
         table.getColumns().add(column("Path length", 90, s -> s.found() ? String.valueOf(s.pathLength()) : "-"));
@@ -74,7 +75,7 @@ final class ResultsWindow {
 
         Stage stage = new Stage();
         stage.setTitle("SURVIVE: AI - Results");
-        Scene scene = new Scene(root, 980, 640);
+        Scene scene = new Scene(root, 980, 674);
         scene.getStylesheets().add(stylesheet);
         stage.setScene(scene);
         stage.show();
@@ -98,9 +99,13 @@ final class ResultsWindow {
         chart.setLegendVisible(false);
         chart.setAnimated(false);
         chart.setPrefHeight(260);
+        // One huge value (iterative deepening counts every depth limit) would flatten the other bars: it is cut off
+        // just above the next largest and its real number is written under it.
+        BarScale scale = BarScale.of(stats.stream().mapToInt(value).toArray());
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         for (AlgorithmStats s : stats) {
-            series.getData().add(new XYChart.Data<>(s.name(), value.applyAsInt(s)));
+            int v = value.applyAsInt(s);
+            series.getData().add(new XYChart.Data<>(scale.isCut(v) ? s.name() + " (cut: " + v + ")" : s.name(), scale.height(v)));
         }
         chart.getData().add(series);
         return chart;

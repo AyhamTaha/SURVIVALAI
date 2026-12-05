@@ -6,7 +6,7 @@ JUnit 5 via `.\mvnw.cmd test`. Algorithm/model/rules tests are plain Java (no Ja
 valid path; no path; blocked start; blocked goal; start = goal; empty/malformed map; boundaries; multiple paths; equal-cost paths (deterministic tie-break); not-found still reports explored nodes.
 
 ## Cross-algorithm properties
-BFS and A* path lengths equal on every test map; DFS/Greedy paths valid (adjacent, no walls) but possibly longer; A* expands ≤ BFS nodes on open maps (property checked, not assumed); Manhattan heuristic admissible/consistent on sample maps.
+BFS, A* and IDS path lengths equal on every test map; DFS/Greedy paths valid (adjacent, no walls) but possibly longer; A* expands ≤ BFS nodes on open maps (property checked, not assumed); Manhattan heuristic admissible/consistent on sample maps.
 
 ## Rules tests
 energy decrease, food restore and cap, win/lose transitions, collision with walls.

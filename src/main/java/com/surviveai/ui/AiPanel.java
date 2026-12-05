@@ -43,7 +43,8 @@ public final class AiPanel extends VBox {
             "Expands the oldest cell first (FIFO queue), layer by layer. Always finds a shortest path.",
             "Expands the newest cell first (stack), diving deep. Finds a path, but often a long one.",
             "Expands the cell that looks closest to the exit (heuristic only). Fast, but not always shortest.",
-            "Expands the lowest cost so far + heuristic. Finds a shortest path, usually with fewer cells than BFS.");
+            "Expands the lowest cost so far + heuristic. Finds a shortest path, usually with fewer cells than BFS.",
+            "Depth-first with a depth limit of 0, 1, 2, ... starting over each time. Finds a shortest path.");
 
     private static final int TIMING_RUNS = 5;
 
@@ -95,7 +96,7 @@ public final class AiPanel extends VBox {
                 lastNanos = now;
                 return;
             }
-            carry += (now - lastNanos) / 1_000_000_000.0 * speed.getValue();
+            carry += (now - lastNanos) / 1_000_000_000.0 * speed.getValue() * (playback == null ? 1 : playback.pace());
             lastNanos = now;
             boolean moved = false;
             while (carry >= 1 && playback != null && !playback.isFinished()) {
@@ -404,7 +405,8 @@ public final class AiPanel extends VBox {
             return;
         }
         int at = playback.isFinished() ? playback.total() + 1 : playback.position();
-        String line = narrator.narrate(at, playback.snapshot().frontier().size());
+        int waiting = playback.snapshot().frontier().size();
+        String line = running && playback.pace() > 1 ? narrator.summary(at, waiting) : narrator.narrate(at, waiting);
         if (line.equals(narration)) {
             return;
         }

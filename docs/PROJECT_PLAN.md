@@ -1,6 +1,6 @@
 # Project Plan
 
-**MVP:** start menu, grid map with walls/start/exit/food, manual movement, AI mode with BFS/DFS/Greedy/A*, search visualization (explored + path), run/pause/step/reset, energy, results/comparison screen.
+**MVP:** start menu, grid map with walls/start/exit/food, manual movement, AI mode with BFS/DFS/IDS/A* and Greedy, search visualization (explored + path), run/pause/step/reset, energy, results/comparison screen.
 
 **Mandatory vs optional:** algorithms, visualization, metrics, tests = mandatory. Map generator, explain panel, hazards, human-vs-AI, sound = optional (see IMPROVEMENT_BACKLOG).
 

@@ -10,7 +10,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
-/** One card that explains the goal, the two modes, the keys, the rules and the four algorithms. */
+/** One card that explains the goal, the two modes, the keys, the rules and the algorithms. */
 final class HowToPlay {
     private HowToPlay() {}
 
@@ -27,7 +27,7 @@ final class HowToPlay {
         VBox right = new VBox(10,
                 section("KEYS", """
                         Arrows / WASD   move (PLAY mode)
-                        1 2 3 4         run BFS, DFS, Greedy, A*
+                        1 2 3 4 5       run BFS, DFS, Greedy, A*, IDS
                         Enter           walk the shown path (PLAY mode)
                         H hint      R restart     Esc pause
                         Tab AI panel    Z zoom    C center
@@ -36,7 +36,8 @@ final class HowToPlay {
                         BFS     explores layer by layer. Shortest path.
                         DFS     dives deep first. Path is often long.
                         GREEDY  heads for what looks closest. May detour.
-                        A*      cost so far + distance left. Shortest path."""),
+                        A*      cost so far + distance left. Shortest path.
+                        IDS     dives to depth 0, 1, 2... Shortest path."""),
                 section("COLOURS", "Tinted cells: explored. Dots: waiting (frontier).\nWhite line: final path."));
         HBox columns = new HBox(28, left, right);
         Button close = new Button("BACK");

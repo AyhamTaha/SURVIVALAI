@@ -1,8 +1,8 @@
 # SURVIVE: AI
 
-A 2D grid-based survival game (Java 21 + JavaFX) that visualizes and compares four hand-written search algorithms: BFS, DFS, Greedy Best-First and A*.
+A 2D grid-based survival game (Java 21 + JavaFX) that visualizes and compares hand-written search algorithms: BFS, DFS, Iterative Deepening (IDS), A* and Greedy Best-First.
 
-**Status:** playable. Four hand-written search algorithms on a pixel-art survival island: play a hero or watch the AI Agent robot search, explain itself and walk; a chasing monster with replanning; energy and food rules; comparison screen; sound and weather. 243 unit tests. See `docs/PROGRESS.md`, `docs/DEMO_GUIDE.md` and `docs/PROFESSOR_QA.md`.
+**Status:** playable. Five hand-written search algorithms on a pixel-art survival island: play a hero or watch the AI Agent robot search, explain itself and walk; a chasing monster with replanning; energy and food rules; comparison screen; sound and weather. 267 unit tests. See `docs/PROGRESS.md`, `docs/DEMO_GUIDE.md` and `docs/PROFESSOR_QA.md`.
 
 ## Run
 Requires JDK 21 (Temurin). In PowerShell:
@@ -12,7 +12,7 @@ $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot'; $e
 .\mvnw.cmd javafx:run
 ```
 
-Command-line benchmark of the four algorithms on all levels (after `.\mvnw.cmd test` or `compile`):
+Command-line benchmark of the algorithms on levels 1-3 (after `.\mvnw.cmd test` or `compile`):
 ```
 java -cp target/classes com.surviveai.metrics.BenchmarkCli
 ```

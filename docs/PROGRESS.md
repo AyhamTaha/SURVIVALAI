@@ -221,3 +221,13 @@ bar overlap (this layout is unchanged).
   controls, pause, speed, player mode, no box overlap at 964, 1100, 1320 and 1900 px wide.
 - Not checked: a person at the real window, sound by ear, the presentation machine. Known and left as is: the old
   prototype classes listed in `ARCHITECTURE.md` are unused; the H hint disappears after one automatic step.
+
+## Iterative Deepening Search (2026-12-05)
+Added because the course requirements (CMPS453) ask for BFS, DFS, IDS and A*. Greedy stays. IDS is key and button 5;
+keys 1-4 are unchanged. Replay clears at every new depth limit and very long replays run faster; the speech bubble
+shows the current limit. The comparison is now measured off the screen thread, and a bar far above the others is cut
+and labelled with its real number. `.\mvnw.cmd -B test`: 267 tests, 0 failures. `BenchmarkCli` (levels 1-3): IDS
+paths 40 / 28 / 40 (equal to BFS), expansions 1999 / 6260 / 36258. Off-screen script: IDS wins levels 1-3 and loses
+level 4 with the monster, like BFS; the other four give the same results as before; no box overlap at 964-1900 px.
+Known: on level 3 with the monster switched on, IDS replanning takes roughly 50-130 ms, which may show as a small
+stutter. Not checked: a person at the real window.

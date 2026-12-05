@@ -11,6 +11,7 @@ import com.surviveai.model.Position;
 import com.surviveai.search.AStarSearch;
 import com.surviveai.search.DepthFirstSearch;
 import com.surviveai.search.GridSearchProblem;
+import com.surviveai.search.IterativeDeepeningSearch;
 import com.surviveai.search.SearchAlgorithm;
 import com.surviveai.search.SearchAlgorithms;
 import com.surviveai.search.SearchResult;
@@ -86,6 +87,17 @@ class SearchNarratorTest {
     }
 
     @Test
+    void idsSaysWhichDepthLimitItIsOn() {
+        SearchNarrator n = narrator(new IterativeDeepeningSearch(), problem("S.E"));
+        assertEquals("IDS, depth limit 1: expands (1,0) at depth 1. 0 cells waiting.", n.narrate(3, 0));
+        assertEquals("IDS, depth limit 2: expands (0,0) at depth 0. 1 cells waiting.", n.narrate(4, 1));
+        assertEquals("IDS is searching with depth limit 1. Every new limit starts again from the start.", n.summary(3, 0));
+        assertEquals("Path found: 2 moves at depth limit 2, after 6 expansions over all limits. It is a shortest path.",
+                n.narrate(7, 0));
+        assertEquals(n.narrate(7, 0), n.summary(7, 0));
+    }
+
+    @Test
     void aStarLineShowsRealValues() {
         SearchNarrator n = narrator(new AStarSearch(), problem("S.E"));
         assertEquals("Starting A* at (0,0). Looking for the exit.", n.narrate(0, 1));
@@ -96,11 +108,12 @@ class SearchNarratorTest {
     @Test
     void eachAlgorithmExplainsItsOwnChoice() {
         for (SearchAlgorithm algo : SearchAlgorithms.all()) {
-            String line = narrator(algo, problem("S.E")).narrate(2, 0);
+            String line = narrator(algo, problem("S.E")).narrate(algo.name().equals("IDS") ? 1 : 2, 0);
             String expected = switch (algo.name()) {
                 case "BFS" -> "BFS takes the oldest cell in its queue: (1,0), 1 moves from the start. 0 cells waiting.";
                 case "DFS" -> "DFS dives from the newest cell on its stack: (1,0), depth 1. 0 cells waiting.";
                 case "Greedy" -> "Greedy picks the cell that looks closest: (1,0), h = 1. It ignores the 1 moves already paid.";
+                case "IDS" -> "IDS, depth limit 0: expands (0,0) at depth 0. 0 cells waiting.";
                 default -> "A* expands (1,0): f = g 1 + h 1 = 2, the lowest on its frontier. 0 cells waiting.";
             };
             assertEquals(expected, line);

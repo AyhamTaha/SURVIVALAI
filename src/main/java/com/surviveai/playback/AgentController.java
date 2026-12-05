@@ -8,7 +8,7 @@ public final class AgentController {
 
     public enum State { IDLE, SEARCHING, READY, WALKING }
 
-    private static final int ALGORITHMS = 4;
+    private static final int ALGORITHMS = 5;
 
     private final boolean autoWalk;
     private State state = State.IDLE;
@@ -32,7 +32,7 @@ public final class AgentController {
         return algorithm;
     }
 
-    /** Starts a search with algorithm 0..3; refused once the game is over. */
+    /** Starts a search with algorithm 0..4; refused once the game is over. */
     public boolean choose(int index, boolean gameOver) {
         if (gameOver || index < 0 || index >= ALGORITHMS) {
             return false;

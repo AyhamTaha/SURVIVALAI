@@ -25,7 +25,7 @@ Package root `com.surviveai`. Dependency direction: `ui` → `render`/`playback`
 - **Energy and food.** Planning is on position only; `GameEngine` applies energy and food while the hero walks the path, and `preview(path)` predicts the outcome. Resource-aware planning was declined by the owner (see `docs/AI_ALGORITHMS.md` for the state-space explanation).
 - **Personal data stays local.** Photos live in `assets/team-originals/`; per-person `.character` files in `src/main/resources/sprites/characters/`; both git-ignored. Code holds only generic styles and a built-in "Explorer" so the game runs without them.
 
-- **The monster changes no search code.** `SafePlanner` gives the same four algorithms a problem with the monster's cell and neighbours removed, and falls back to the plain problem when no route is left.
+- **The monster changes no search code.** `SafePlanner` gives the same algorithms a problem with the monster's cell and neighbours removed, and falls back to the plain problem when no route is left.
 - **Effects and sound are decoration.** They read the state and never change it; a missing sound file or audio device means silence.
 
 ## Legacy code kept on purpose

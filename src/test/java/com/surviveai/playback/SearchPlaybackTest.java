@@ -8,7 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.surviveai.level.PlayableLevel;
+import com.surviveai.level.PlayableLevels;
 import com.surviveai.model.GameMap;
+import com.surviveai.search.IterativeDeepeningSearch;
+import com.surviveai.search.SearchAlgorithms;
 import com.surviveai.model.Position;
 import com.surviveai.search.AStarSearch;
 import com.surviveai.search.BreadthFirstSearch;
@@ -40,6 +44,38 @@ class SearchPlaybackTest {
 
     private static SearchResult<Position> bfs(GameMap m) {
         return new BreadthFirstSearch().search(GridSearchProblem.forMap(m), true);
+    }
+
+    @Test
+    void everyNewDepthLimitClearsThePicture() {
+        SearchPlayback<Position> pb = new SearchPlayback<>(
+                new IterativeDeepeningSearch().search(GridSearchProblem.forMap(map("S.E")), true));
+        assertEquals(6, pb.total(), "every expansion of every limit is one step");
+        pb.seek(3);                                        // limit 1: start and middle expanded
+        assertEquals(Set.of(p(0, 0), p(1, 0)), pb.snapshot().explored());
+        pb.step();                                         // limit 2 starts again from the start
+        assertEquals(Set.of(p(0, 0)), pb.snapshot().explored());
+        assertEquals(Set.of(p(1, 0)), pb.snapshot().frontier());
+        pb.stepBack();
+        assertEquals(Set.of(p(0, 0), p(1, 0)), pb.snapshot().explored());
+        pb.seek(6);
+        assertEquals(List.of(p(0, 0), p(1, 0), p(2, 0)), pb.snapshot().path());
+    }
+
+    @Test
+    void onlyAVeryLongReplayIsPlayedFaster() {
+        for (PlayableLevel level : PlayableLevels.all()) {
+            GridSearchProblem problem = GridSearchProblem.forMap(level.map());
+            for (SearchAlgorithm algo : SearchAlgorithms.all()) {
+                SearchPlayback<Position> pb = new SearchPlayback<>(algo.search(problem, true));
+                if (algo.name().equals("IDS")) {
+                    assertTrue(pb.total() / pb.pace() <= SearchPlayback.LONG_REPLAY + 1e-9, level.name());
+                    assertTrue(pb.pace() > 1, level.name());
+                } else {
+                    assertEquals(1.0, pb.pace(), algo.name() + " on " + level.name() + " plays as before");
+                }
+            }
+        }
     }
 
     @Test

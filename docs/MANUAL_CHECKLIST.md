@@ -10,15 +10,15 @@ Run on the machine you will present on, with speakers on. Tick each line; note a
 ## Play mode
 - [ ] Each team hero can be chosen; both outfits look right.
 - [ ] Level 1: walk with arrows and with WASD; walls block; berries give energy.
-- [ ] Press 4, wait for the path, press Enter. Press H for a hint.
+- [ ] Press 4, wait for the path, press Enter. Try 5 (IDS) too: its replay takes about 40 seconds. Press H for a hint.
 - [ ] Win once (NEXT LEVEL works) and lose once (the card explains why).
 
 ## AI Agent mode
-- [ ] Levels 1-4 with keys 1-4 and with the buttons: the robot walks by itself.
+- [ ] Levels 1-4 with keys 1-5 and with the buttons: the robot walks by itself.
 - [ ] Arrow keys do not move the robot.
 - [ ] SPEED: SLOW, NORMAL, FAST all look smooth.
 - [ ] AI panel: Run, Pause, Step, Back, Reset, speed slider.
-- [ ] Level 4 with the monster: it chases; 3 GREEDY and 4 A* escape, 1 BFS and 2 DFS lose.
+- [ ] Level 4 with the monster: it chases; 3 GREEDY and 4 A* escape; 1 BFS, 2 DFS and 5 IDS lose.
 - [ ] Compare all algorithms opens the table and both charts.
 
 ## Everything else

@@ -2,7 +2,7 @@
 
 **Concept:** top-down grid survival. Reach the exit, avoid walls, pick up food to restore energy, don't run out of energy.
 
-**Modes:** PLAY (you steer a hero; 1-4 show an algorithm's search and path from where you stand, H marks only the next step, ENTER walks the path, any move key takes control back) and AI AGENT (a robot searches with the algorithm you pick and walks by itself).
+**Modes:** PLAY (you steer a hero; 1-5 show an algorithm's search and path from where you stand, H marks only the next step, ENTER walks the path, any move key takes control back) and AI AGENT (a robot searches with the algorithm you pick and walks by itself).
 
 **Tiles:** floor, wall, start, exit, food. One monster on levels 2-4.
 

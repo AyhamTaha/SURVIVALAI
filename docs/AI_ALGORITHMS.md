@@ -18,7 +18,7 @@ Edge cases to handle: unreachable goal (returns not-found, explored set still re
 ## Implemented so far (Milestone 4): BFS and DFS
 Code: `com.surviveai.search` — `SearchProblem<S>` (start, isGoal, neighbors, isTraversable, stepCost), `SearchAlgorithm`, `SearchResult` (found, path, explored order, steps, elapsedNanos, `nodesExpanded()`, `pathLength()`), `BreadthFirstSearch`, `DepthFirstSearch`, `GridSearchProblem` (adapts `GameMap`).
 
-Project conventions (apply to all four algorithms):
+Project conventions (apply to all algorithms):
 - Goal test when a node is **expanded** (removed from the frontier). `nodesExpanded` counts every expanded node, goal included.
 - Not found → `found=false`, empty path, `pathLength=-1`. A blocked or out-of-bounds **start** returns immediately with 0 expansions. A blocked/out-of-bounds **goal** is simply never reached, so the reachable region is explored first (an uninformed search cannot know better).
 - Recording steps for visualization is optional (`recordSteps`) so benchmarks can run without it.
@@ -46,6 +46,16 @@ Both: time O(V+E), space O(V) on a grid (V cells, E ≤ 4V). BFS frontier can ho
 
 ### Real numbers observed on level 1 (one run each, 20x13 map, Manhattan start→exit = 26)
 BFS: path 40 moves, 94 nodes expanded. DFS: path 40 moves, 46 nodes expanded. Level 1 is nearly a perfect maze (essentially one route), so it does **not** show DFS being non-optimal; DFS only expands fewer nodes here by luck of neighbor order. Open/loopy maps are needed for a meaningful comparison (see IMPROVEMENT_BACKLOG #9). Timing benchmarks are not reported yet (Milestone 8).
+
+## Iterative Deepening Search (added 2026-12-05)
+`IterativeDeepeningSearch`: depth-limited DFS with an explicit stack, repeated with limit 0, 1, 2, ...; bookkeeping is
+reset for every limit. Within one limit a state is expanded again only when reached by a strictly shorter route. It
+reports "not found" when an iteration cuts nothing off. Complete on finite graphs; optimal with unit costs. Expansions
+are counted over all limits. Trace on the corridor `S.E`: limit 0 expands S; limit 1 expands S, (1,0); limit 2 expands
+S, (1,0), E: 6 expansions, path 2 moves (asserted in `IterativeDeepeningSearchTest`).
+
+Measured 2026-12-05 (same command as below): level 1: 40 moves, 1999 expansions, 1.57 ms median; level 2: 28 moves,
+6260, 9.28 ms; level 3: 40 moves, 36258, 16.93 ms. BFS on the same run: 449, 258 and 347 us.
 
 ## Benchmark results (Milestone 8) — real measurements
 Produced by `java -cp target/classes com.surviveai.metrics.BenchmarkCli` (Java 21.0.13, Windows 11, 4 processors) on 2026-12-01. Same problem (map start → exit) for all four algorithms, recording off, median of 31 runs after 10 discarded warm-up runs. **Path and expanded counts are exact and repeatable; times are single-run-session microsecond measurements and vary from run to run (they differed by about 2x between the CLI run below and the in-game results window), so use them only as indicative.**

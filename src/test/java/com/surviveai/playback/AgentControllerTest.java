@@ -56,10 +56,17 @@ class AgentControllerTest {
     }
 
     @Test
+    void theFifthBrainCanBeChosen() {
+        AgentController a = new AgentController(true);
+        assertTrue(a.choose(4, false));
+        assertEquals(4, a.algorithm());
+    }
+
+    @Test
     void chooseRejectsUnknownIndex() {
         AgentController a = new AgentController(true);
         assertFalse(a.choose(-1, false));
-        assertFalse(a.choose(4, false));
+        assertFalse(a.choose(5, false));
         assertEquals(State.IDLE, a.state());
     }
 

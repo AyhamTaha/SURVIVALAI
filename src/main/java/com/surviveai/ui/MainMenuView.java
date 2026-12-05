@@ -37,7 +37,7 @@ final class MainMenuView extends StackPane {
 
     private static final String ABOUT = "SURVIVE: AI is a university project that turns search algorithms into a survival game. "
             + "Cross the island before your energy runs out, or let the AI Agent do it, and watch BFS, DFS, "
-            + "Greedy Best-First and A* think cell by cell. Then compare them: cells explored, path length and time.";
+            + "Greedy Best-First, A* and IDS think cell by cell. Then compare them: cells explored, path length and time.";
 
     private final Session session;
     private final IslandRenderer renderer;

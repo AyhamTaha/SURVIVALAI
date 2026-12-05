@@ -16,12 +16,20 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Properties every algorithm in this project must satisfy (BFS, DFS, Greedy, A*). */
+/** Properties every algorithm in this project must satisfy (BFS, DFS, Greedy, A*, IDS). */
 class SearchAlgorithmContractTest {
 
     static Stream<SearchAlgorithm> algorithms() {
         return Stream.of(new BreadthFirstSearch(), new DepthFirstSearch(),
-                new GreedyBestFirstSearch(), new AStarSearch());
+                new GreedyBestFirstSearch(), new AStarSearch(), new IterativeDeepeningSearch());
+    }
+
+    /** Every algorithm sees the same number of different cells; only IDS expands a cell more than once. */
+    private static void assertExpanded(SearchAlgorithm algo, int cells, SearchResult<Position> r) {
+        assertEquals(cells, r.explored().stream().distinct().count());
+        if (!(algo instanceof IterativeDeepeningSearch)) {
+            assertEquals(cells, r.nodesExpanded());
+        }
     }
 
     private static final GameMap OPEN3 = map("""
@@ -55,7 +63,7 @@ class SearchAlgorithmContractTest {
         assertFalse(r.found());
         assertTrue(r.path().isEmpty());
         assertEquals(-1, r.pathLength());
-        assertEquals(6, r.nodesExpanded(), "explores exactly the 6 reachable cells before giving up");
+        assertExpanded(algo, 6, r);   // exactly the 6 reachable cells before giving up
     }
 
     @ParameterizedTest
@@ -71,7 +79,7 @@ class SearchAlgorithmContractTest {
     void blockedGoalMeansNotFound(SearchAlgorithm algo) {
         SearchResult<Position> r = algo.search(new GridSearchProblem(SPLIT, p(0, 0), p(2, 1)));
         assertFalse(r.found());
-        assertEquals(6, r.nodesExpanded());
+        assertExpanded(algo, 6, r);
     }
 
     @ParameterizedTest
@@ -83,7 +91,7 @@ class SearchAlgorithmContractTest {
 
         SearchResult<Position> badGoal = algo.search(new GridSearchProblem(OPEN3, p(0, 0), p(9, 9)));
         assertFalse(badGoal.found());
-        assertEquals(9, badGoal.nodesExpanded(), "whole open map is explored, goal never found");
+        assertExpanded(algo, 9, badGoal);   // whole open map is explored, goal never found
     }
 
     @ParameterizedTest
@@ -140,14 +148,17 @@ class SearchAlgorithmContractTest {
     void exploredEndsWithGoalAndHasNoDuplicates(SearchAlgorithm algo) {
         SearchResult<Position> r = algo.search(GridSearchProblem.forMap(OPEN3));
         assertEquals(p(2, 2), r.explored().get(r.explored().size() - 1));
-        assertEquals(r.explored().size(), r.explored().stream().distinct().count());
+        if (!(algo instanceof IterativeDeepeningSearch)) {
+            assertEquals(r.explored().size(), r.explored().stream().distinct().count());
+        }
         assertTrue(r.elapsedNanos() >= 0);
     }
 
     @ParameterizedTest
     @MethodSource("algorithms")
     void handlesLargeOpenMapWithoutStackOverflow(SearchAlgorithm algo) {
-        int n = 300;
+        // IDS repeats the search once per depth, so its work grows far faster with map size; it gets a smaller map.
+        int n = algo instanceof IterativeDeepeningSearch ? 40 : 300;
         TileType[][] tiles = new TileType[n][n];
         for (TileType[] row : tiles) {
             java.util.Arrays.fill(row, TileType.FLOOR);

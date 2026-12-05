@@ -1,6 +1,6 @@
 # CLAUDE.md — SURVIVE: AI permanent project rules
 
-University AI project: JavaFX 2D grid survival game that visualizes and compares BFS, DFS, Greedy Best-First and A*. The owner is a CS student who must explain every part to their professor — keep code readable, explain what you build, never treat it as a black box.
+University AI project: JavaFX 2D grid survival game that visualizes and compares BFS, DFS, IDS (iterative deepening, required by the course, added 2026-12-05), Greedy Best-First and A*. The owner is a CS student who must explain every part to their professor — keep code readable, explain what you build, never treat it as a black box.
 
 ## Hard rules
 - **Java 21 only** (Temurin). No Python/JS/C# in the project. JavaFX 21 for UI. Maven (use `mvnw`), JUnit 5, Git.

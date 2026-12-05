@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -103,6 +104,8 @@ final class GameView extends BorderPane {
     private int monsterHits;
     private final List<Button> brainButtons = new ArrayList<>();   // the AI Agent's on-screen algorithm buttons
     private Region hudCard, hudControls, hudMini, hudCorner;       // the boxes floating over the map
+    private boolean comparing;                                     // a comparison is being measured
+    private boolean closed;                                        // this screen was left
     private final Button speedBtn = new Button();
 
     private final Canvas canvas = new Canvas();
@@ -222,7 +225,7 @@ final class GameView extends BorderPane {
         });
         Label keys = new Label(robot
                 ? "TAB: PANEL  Z: ZOOM  M: LIGHT  H: HINT\nR: RESET  C: CENTER  N: SOUND  ESC: PAUSE"
-                : "1 BFS   2 DFS   3 GREEDY   4 A*   H: HINT   ENTER: WALK THE PATH"
+                : "1 BFS   2 DFS   3 GREEDY   4 A*   5 IDS   H: HINT   ENTER: WALK THE PATH"
                         + "\nARROWS/WASD: MOVE  TAB: PANEL  Z: ZOOM  M: LIGHT  R: RESET  C: CENTER  N: SOUND  ESC: PAUSE");
         keys.getStyleClass().add("hud-hint");
         keys.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
@@ -431,6 +434,7 @@ final class GameView extends BorderPane {
     }
 
     void stop() {
+        closed = true;
         loop.stop();
         aiPanel.pause();
     }
@@ -473,7 +477,7 @@ final class GameView extends BorderPane {
         Direction d = direction(k);
         if (d != null && !agent.acceptsMoveKeys()) {
             if (engine.status() == GameStatus.PLAYING) {
-                say("I walk by myself. Pick my brain: 1, 2, 3 or 4.", now());
+                say("I walk by myself. Pick my brain: 1, 2, 3, 4 or 5.", now());
             }
         } else if (d != null) {
             if (!held.contains(d)) {
@@ -532,6 +536,7 @@ final class GameView extends BorderPane {
             case DIGIT2, NUMPAD2 -> 1;
             case DIGIT3, NUMPAD3 -> 2;
             case DIGIT4, NUMPAD4 -> 3;
+            case DIGIT5, NUMPAD5 -> 4;
             default -> -1;
         };
     }
@@ -778,7 +783,7 @@ final class GameView extends BorderPane {
         }
         String line = drawer.isOpen() ? aiPanel.narration() : "";
         if (line.isEmpty()) {
-            return robot && engine.moves() == 0 ? "I am the AI Agent. Pick my brain: 1 BFS, 2 DFS, 3 Greedy, 4 A*." : null;
+            return robot && engine.moves() == 0 ? "I am the AI Agent. Pick my brain: 1 BFS, 2 DFS, 3 Greedy, 4 A*, 5 IDS." : null;
         }
         if (agent.state() != AgentController.State.READY) {
             return line;
@@ -906,9 +911,22 @@ final class GameView extends BorderPane {
         return game.status() == GameStatus.PLAYING ? game : level.newEngine();
     }
 
-    /** Results screen: all four algorithms on the same problem, from that start to the exit, without the monster. */
+    /** Results screen: all the algorithms on the same problem, from that start to the exit, without the monster. */
     private void compareAlgorithms() {
-        GameEngine from = comparisonStart(level, engine);
+        if (comparing) {
+            return;
+        }
+        comparing = true;
+        say("Measuring all the algorithms...", now());
+        GameEngine from = comparisonStart(level, engine).copy();   // the game may go on while we measure
+        String levelName = level.name();
+        // Iterative deepening makes this take a second or more, so it is measured beside the game, not in its way.
+        Thread worker = new Thread(() -> measure(levelName, from), "compare");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void measure(String levelName, GameEngine from) {
         var map = from.map();
         GridSearchProblem problem = new GridSearchProblem(map, from.player(), map.exit());
         ComparisonReport report = new BenchmarkRunner().run(problem, SearchAlgorithms.all());
@@ -927,7 +945,13 @@ final class GameView extends BorderPane {
             });
         }
         Position s = from.player(), e = map.exit();
-        ResultsWindow.show(level.name() + ": from (" + s.x() + ", " + s.y() + ") to (" + e.x() + ", " + e.y() + ")   energy "
-                + from.energy() + " / " + from.maxEnergy(), report, checks, stylesheet);
+        String title = levelName + ": from (" + s.x() + ", " + s.y() + ") to (" + e.x() + ", " + e.y() + ")   energy "
+                + from.energy() + " / " + from.maxEnergy();
+        Platform.runLater(() -> {
+            comparing = false;
+            if (!closed) {
+                ResultsWindow.show(title, report, checks, stylesheet);
+            }
+        });
     }
 }
