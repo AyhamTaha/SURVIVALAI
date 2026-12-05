@@ -23,6 +23,12 @@ class AgentControllerTest {
     }
 
     @Test
+    void onlyAPlayersHeroCanBeSteeredByHand() {
+        assertTrue(new AgentController(false).acceptsMoveKeys());
+        assertFalse(new AgentController(true).acceptsMoveKeys());
+    }
+
+    @Test
     void playerModeWaitsForEnter() {
         AgentController a = new AgentController(false);
         a.choose(0, false);

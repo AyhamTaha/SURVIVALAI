@@ -22,6 +22,11 @@ public final class AgentController {
         return state;
     }
 
+    /** The AI Agent walks only along a path an algorithm found; a player's hero also obeys the move keys. */
+    public boolean acceptsMoveKeys() {
+        return !autoWalk;
+    }
+
     /** Index of the last chosen algorithm, or -1 if none was chosen yet. */
     public int algorithm() {
         return algorithm;

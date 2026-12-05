@@ -13,6 +13,7 @@ public final class MoveAnimator {
     private double toX;
     private double toY;
     private double startTime = -1000;
+    private double duration = DURATION;
     private int steps;
 
     public MoveAnimator(double x, double y) {
@@ -35,8 +36,13 @@ public final class MoveAnimator {
         steps++;
     }
 
+    /** Seconds one step takes on screen, from the next move on. */
+    public void setDuration(double seconds) {
+        duration = seconds;
+    }
+
     private double progress(double now) {
-        return Math.max(0, Math.min(1, (now - startTime) / DURATION));
+        return Math.max(0, Math.min(1, (now - startTime) / duration));
     }
 
     public boolean moving(double now) {
