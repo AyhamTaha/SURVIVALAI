@@ -1,12 +1,13 @@
 package com.surviveai.ui;
 
+import com.surviveai.character.CharacterSpecs;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 import javafx.scene.media.AudioClip;
 
 /**
- * Effects and ambience from the CC0 pack. Sound is decoration: a missing file, an unreadable file or a machine
+ * Effects and ambience from the CC0 pack, plus the team's own hit voices. Sound is decoration: a missing file, an unreadable file or a machine
  * without an audio device only means silence, never an error.
  */
 final class Sounds {
@@ -41,6 +42,17 @@ final class Sounds {
     private String wanted;          // the ambience that should be heard when not muted
     private AudioClip playing;
     private boolean muted;
+    private boolean voices = true;  // the characters' own words when the monster hits
+
+    /** A character's recording. These are real people's voices, so the files are private (git-ignored). */
+    static String voicePath(String characterId) {
+        return "/sprites/characters/" + characterId + ".wav";
+    }
+
+    /** True when at least one team recording is installed; without any, the game offers no voice switch. */
+    static boolean hasVoices() {
+        return CharacterSpecs.TEAM_IDS.stream().anyMatch(id -> Sounds.class.getResource(voicePath(id)) != null);
+    }
 
     /** The clip for a resource, or null when it cannot be loaded. */
     static AudioClip load(String path) {
@@ -71,6 +83,35 @@ final class Sounds {
         } catch (RuntimeException | LinkageError e) {
             // silence
         }
+    }
+
+    /** Says the character's words; silent when muted, when voices are off or when there is no recording. */
+    void voice(String characterId) {
+        if (muted || !voices) {
+            return;
+        }
+        try {
+            AudioClip c = clip(voicePath(characterId));
+            if (c != null) {
+                c.stop();                 // never two copies of the same sentence on top of each other
+                c.play(1.0);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // silence
+        }
+    }
+
+    boolean voicesOn() {
+        return voices;
+    }
+
+    /** @return true when voices are now on; the other sounds are not affected */
+    boolean toggleVoices() {
+        voices = !voices;
+        if (!voices) {
+            CharacterSpecs.TEAM_IDS.forEach(id -> silence(clips.get(voicePath(id))));
+        }
+        return voices;
     }
 
     /** The looping background: rain, or else waves on the shore. Asking for the one already playing changes nothing. */

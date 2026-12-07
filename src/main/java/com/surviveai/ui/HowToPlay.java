@@ -31,7 +31,7 @@ final class HowToPlay {
                         Enter           walk the shown path (PLAY mode)
                         H hint      R restart     Esc pause
                         Tab AI panel    Z zoom    C center
-                        M light         N sound"""),
+                        M light         N sound""" + (Sounds.hasVoices() ? "\nV               voices when hit" : "")),
                 section("THE ALGORITHMS", """
                         BFS     explores layer by layer. Shortest path.
                         DFS     dives deep first. Path is often long.

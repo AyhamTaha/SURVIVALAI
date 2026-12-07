@@ -10,7 +10,7 @@ University AI project: JavaFX 2D grid survival game that visualizes and compares
 - Movement rules identical for all algorithms: 4-directional, neighbor order Up, Right, Down, Left, unit cost. Heuristic = Manhattan distance.
 - DFS is never presented as optimal. Document completeness/optimality honestly.
 - Game rules are deterministic and testable. Resource-aware planning (energy/food changing the optimal path) changes the state space — explain it and get approval before implementing.
-- Team photos live in `assets/team-originals/` (git-ignored, repo is public). Never commit, push or upload them; derived sprites are committed only with the owner's explicit OK. Characters: Mustafa, Luay, Rawad, Ayham.
+- Team photos live in `assets/team-originals/` (git-ignored, repo is public). Never commit, push or upload them; derived sprites are committed only with the owner's explicit OK. Characters: Mustafa, Luay, Rawad, Ayham. Their voice recordings (`sprites/characters/<id>.wav`) are private in the same way.
 - Assets must be original or properly licensed. Never claim real photos exist; use team photos only with permission.
 
 ## Visual direction

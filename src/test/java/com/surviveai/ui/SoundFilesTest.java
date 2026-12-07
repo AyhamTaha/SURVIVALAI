@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.surviveai.character.CharacterSpecs;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -43,5 +44,33 @@ class SoundFilesTest {
         sounds.ambient(true);
         sounds.stopAll();                    // forget the rain, so that unmuting starts nothing here
         assertFalse(sounds.toggleMute());
+    }
+
+    @Test
+    void voicesCanBeSwitchedOffAndOnAgain() {
+        Sounds sounds = new Sounds();
+        assertTrue(sounds.voicesOn(), "voices are on when the game starts");
+        assertFalse(sounds.toggleVoices());
+        assertFalse(sounds.voicesOn());
+        sounds.voice("ayham");               // switched off: starts nothing
+        assertTrue(sounds.toggleVoices());
+    }
+
+    @Test
+    void aCharacterWithoutAVoiceIsSilentNotAnError() {
+        new Sounds().voice("explorer");
+        assertEquals("/sprites/characters/ayham.wav", Sounds.voicePath("ayham"));
+    }
+
+    @Test
+    void teamVoicesThatArePresentCanBeLoaded() throws IOException {
+        for (String id : CharacterSpecs.TEAM_IDS) {
+            try (InputStream in = Sounds.class.getResourceAsStream(Sounds.voicePath(id))) {
+                if (in != null) {            // the recordings are private: a fresh clone has none
+                    assertEquals("RIFF", new String(in.readNBytes(4)), id + " is not a WAV file");
+                    assertNotNull(Sounds.load(Sounds.voicePath(id)), "JavaFX cannot play " + id);
+                }
+            }
+        }
     }
 }
