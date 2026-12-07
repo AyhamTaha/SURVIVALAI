@@ -12,6 +12,8 @@
 
 **Looks and sound:** day / golden / night light, fog on level 2, rain on level 3, effects and ambience (N mutes). None of it changes a rule.
 
+**Hit voices:** in PLAY mode, when the monster hits a team character, that person's own recording plays with the hit sound. V or the pause menu switches only the voices off and on. The recordings are private (`sprites/characters/<id>.wav`, git-ignored); without them there is no switch and the game is unchanged.
+
 **Rules (deterministic, implemented in Milestone 7, `rules/GameRules` + `GameEngine`):**
 - Defaults: max energy 40, start energy 30, each successful move costs 1, each food item restores 10 (capped at max). Blocked moves (wall / map edge) cost nothing.
 - Each food item can be eaten once per run; it disappears when eaten and returns on reset.

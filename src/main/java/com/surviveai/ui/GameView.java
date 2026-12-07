@@ -345,6 +345,13 @@ final class GameView extends BorderPane {
                 pauseButton("RESTART LEVEL", this::reset),
                 pauseButton("HOW TO PLAY", () -> pauseOverlay.getChildren().setAll(HowToPlay.card(this::showPauseCard))),
                 pauseButton("MAIN MENU", this::leave));
+        if (Sounds.hasVoices()) {
+            Button voices = pauseButton("VOICES: " + (session.sounds.voicesOn() ? "ON" : "OFF"), () -> {
+                session.sounds.toggleVoices();
+                showPauseCard();
+            });
+            box.getChildren().add(box.getChildren().size() - 1, voices);   // above MAIN MENU
+        }
         box.setAlignment(Pos.CENTER);
         box.getStyleClass().add("results-card");
         box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -470,6 +477,9 @@ final class GameView extends BorderPane {
                 resume();
             } else if (k == KeyCode.N) {
                 session.sounds.toggleMute();
+            } else if (k == KeyCode.V && Sounds.hasVoices()) {
+                session.sounds.toggleVoices();
+                showPauseCard();
             }
             e.consume();
             return;
@@ -495,6 +505,8 @@ final class GameView extends BorderPane {
             }
         } else if (k == KeyCode.N) {
             say(session.sounds.toggleMute() ? "Sound off." : "Sound on.", now());
+        } else if (k == KeyCode.V && Sounds.hasVoices()) {
+            say(session.sounds.toggleVoices() ? "Voices on." : "Voices off.", now());
         } else if (k == KeyCode.H) {
             showHint();
         } else if (k == KeyCode.R) {
@@ -686,6 +698,9 @@ final class GameView extends BorderPane {
             hitAt = t;
             monsterHits++;
             session.sounds.play(Sounds.Cue.HIT);
+            if (!robot) {
+                session.sounds.voice(session.spec().id());
+            }
             if (!automatic) {
                 say("The monster hit you! -" + EnemyController.DAMAGE + " energy.", t);
             }

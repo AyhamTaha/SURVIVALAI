@@ -238,3 +238,9 @@ cost, expanded nodes and search time; `tests` runs start = goal, invalid input, 
 example. The search classes are unchanged: `SearchTrace` rebuilds the frontier from the recorded events and fails if
 it disagrees with the real search (checked for every level and algorithm). `mvnw.cmd -B test`: 272 tests, 0
 failures.
+
+## Hit voices (2026-12-07)
+A team character's own recording plays when the monster hits them (PLAY mode only), on top of the normal hit sound.
+V or the pause menu button switches the voices off and on; N still mutes everything. Rules and search are unchanged.
+`mvnw.cmd -B test`: 275 tests, 0 failures. A forced hit started the right clip for each character (clips replaced by
+silence); not yet heard by a person through speakers.
